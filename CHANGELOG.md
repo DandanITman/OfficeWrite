@@ -56,6 +56,8 @@ Officewrite uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 - Pin Linux regression jobs to Ubuntu 24.04 so Playwright can install its browser
   dependencies after the default runner moved to an unsupported Ubuntu version.
+- Wait for visible formatting in the command-search regression to avoid racing
+  the command execution after its dialog closes.
 - Cover read-only commands, note focus, first-match Find behavior, repeated
   shortcuts, modal keyboard containment, recent-file search and pinning, ink
   protection, template typography and paragraph-format round trips. Record the
