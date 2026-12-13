@@ -27,6 +27,7 @@ interface MenuContext {
 }
 
 const MenuCtx = createContext<MenuContext>({ close: () => undefined });
+export const RibbonEditingDisabled = createContext(false);
 
 /** Close a ribbon menu from inside one of its items. */
 export function useRibbonMenu(): MenuContext {
@@ -40,6 +41,7 @@ export function RibbonGroup({
   launchTitle,
   className,
   testId,
+  disabled,
 }: {
   label: string;
   children: ReactNode;
@@ -48,9 +50,17 @@ export function RibbonGroup({
   launchTitle?: string;
   className?: string;
   testId?: string;
+  disabled?: boolean;
 }) {
+  const editingDisabled = useContext(RibbonEditingDisabled);
   return (
-    <div className={`rb-group${className ? ` ${className}` : ''}`} data-testid={testId}>
+    <fieldset
+      className={`rb-group${className ? ` ${className}` : ''}`}
+      data-testid={testId}
+      disabled={disabled ?? editingDisabled}
+      aria-label={label}
+      style={{ borderTop: 0, borderBottom: 0, borderLeft: 0, margin: 0 }}
+    >
       <div className="rb-group-body">{children}</div>
       <div className="rb-group-footer">
         <span className="rb-group-label">{label}</span>
@@ -69,7 +79,7 @@ export function RibbonGroup({
           </button>
         )}
       </div>
-    </div>
+    </fieldset>
   );
 }
 
@@ -339,6 +349,7 @@ export function RibbonSplitButton({
   size = 'large',
   active,
   disabled,
+  mainDisabled,
   testId,
   menuLabel,
   menuWidth,
@@ -351,6 +362,7 @@ export function RibbonSplitButton({
   size?: 'large' | 'small';
   active?: boolean;
   disabled?: boolean;
+  mainDisabled?: boolean;
   testId?: string;
   menuLabel?: string;
   menuWidth?: number;
@@ -370,7 +382,7 @@ export function RibbonSplitButton({
         className={`rb-split-main${active ? ' is-active' : ''}`}
         title={title}
         aria-pressed={active}
-        disabled={disabled}
+        disabled={disabled || mainDisabled}
         onClick={onClick}
         data-testid={testId}
       >

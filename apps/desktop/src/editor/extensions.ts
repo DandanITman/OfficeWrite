@@ -1,4 +1,5 @@
 import StarterKit from '@tiptap/starter-kit';
+import Strike from '@tiptap/extension-strike';
 import Underline from '@tiptap/extension-underline';
 import TextStyle from '@tiptap/extension-text-style';
 import { SafeTextAlign, SafeColor, SafeFontFamily, SafeHighlight } from '../extensions/SafeTextFormatting';
@@ -28,6 +29,7 @@ import { ListFormatting } from '../extensions/ListFormatting';
 import { TableFormatting, StyledTableView } from '../extensions/TableFormatting';
 import { FormattingMarks } from '../extensions/FormattingMarks';
 import { ParkedSelection } from '../extensions/ParkedSelection';
+import { ReadOnlyGuard } from '../extensions/ReadOnlyGuard';
 import { TableRowResizing } from '../extensions/TableRowResizing';
 import { TextBox } from '../extensions/TextBox';
 import { InkDrawing } from '../extensions/InkDrawing';
@@ -68,7 +70,9 @@ export function createExtensions(options: EditorExtensionOptions = {}): Extensio
   } = options;
 
   return [
-    StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+    StarterKit.configure({ heading: { levels: [1, 2, 3] }, strike: false }),
+    // Reserve Ctrl+Shift+S for Save As instead of TipTap's strike shortcut.
+    Strike.extend({ addKeyboardShortcuts: () => ({}) }),
     Underline,
     TextStyle,
     CharacterFormatting,
@@ -80,6 +84,7 @@ export function createExtensions(options: EditorExtensionOptions = {}): Extensio
     ParagraphFormatting,
     ListFormatting,
     ParkedSelection,
+    ReadOnlyGuard,
     SafeTextAlign.configure({ types: ['heading', 'paragraph'] }),
     Link.configure({ openOnClick: false, autolink: true, linkOnPaste: true }),
     ResizableImage,

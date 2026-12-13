@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CornerDownLeft, Search } from 'lucide-react';
 import type { RibbonTab } from '@officewrite/core';
-import { buildCommands, searchCommands, type CommandContext } from '../ribbon/commands';
+import { buildCommands, isCommandEnabled, searchCommands, type CommandContext } from '../ribbon/commands';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 const TAB_LABELS: Record<RibbonTab, string> = {
   file: 'File',
@@ -43,10 +44,15 @@ export interface CommandPaletteProps {
  * "Go to the Insert tab"-style navigation so the box can be used to reach a tab
  * whose name you remember but whose position you do not.
  */
-export function CommandPalette({ open, onClose, context }: CommandPaletteProps) {
+export function CommandPalette(props: CommandPaletteProps) {
+  return props.open ? <OpenCommandPalette {...props} /> : null;
+}
+
+function OpenCommandPalette({ open, onClose, context }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const modalRef = useModalFocus(onClose);
 
   // Rebuilt per render is cheap (one array literal) and always sees fresh state.
   const commands = useMemo(() => buildCommands(), []);
@@ -59,7 +65,7 @@ export function CommandPalette({ open, onClose, context }: CommandPaletteProps) 
         label: command.label,
         breadcrumb: `${TAB_LABELS[command.tab]} › ${command.group}`,
         shortcut: command.shortcut,
-        disabled: command.enabled ? !command.enabled(context) : false,
+        disabled: !isCommandEnabled(command, context),
         run: () => command.run(context),
       }));
 
@@ -89,8 +95,8 @@ export function CommandPalette({ open, onClose, context }: CommandPaletteProps) 
   }, [open]);
 
   useEffect(() => {
-    setHighlight(0);
-  }, [query]);
+    setHighlight(results.findIndex((result) => !result.disabled));
+  }, [query, results]);
 
   if (!open) return null;
 
@@ -100,7 +106,7 @@ export function CommandPalette({ open, onClose, context }: CommandPaletteProps) 
     const result = results[index];
     if (!result || result.disabled) return;
     onClose();
-    result.run();
+    requestAnimationFrame(result.run);
   };
 
   const move = (delta: number) => {
@@ -133,8 +139,11 @@ export function CommandPalette({ open, onClose, context }: CommandPaletteProps) 
   return createPortal(
     <div className="backdrop command-backdrop" onClick={onClose}>
       <div
+        ref={modalRef}
         className="command-palette"
         role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
         aria-label="Search for tools"
         data-testid="command-palette"
         onClick={(event) => event.stopPropagation()}
@@ -144,6 +153,11 @@ export function CommandPalette({ open, onClose, context }: CommandPaletteProps) 
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={Boolean(query.trim())}
+            aria-controls="command-results"
+            aria-activedescendant={results[highlight] ? `command-option-${results[highlight].key}` : undefined}
             value={query}
             placeholder="Search for tools, help, and more"
             aria-label="Search for tools, help, and more"
@@ -154,13 +168,15 @@ export function CommandPalette({ open, onClose, context }: CommandPaletteProps) 
         </div>
 
         {query.trim() && (
-          <ul className="command-results" role="listbox">
+          <ul id="command-results" className="command-results" role="listbox" aria-label="Matching commands">
             {results.length === 0 && <li className="command-empty">No matching command.</li>}
             {results.map((result, index) => (
               <li key={result.key}>
                 <button
                   type="button"
                   role="option"
+                  id={`command-option-${result.key}`}
+                  tabIndex={-1}
                   aria-selected={index === highlight}
                   className={`command-result${index === highlight ? ' is-active' : ''}${
                     result.disabled ? ' is-disabled' : ''

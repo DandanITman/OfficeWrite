@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RibbonTab } from '@officewrite/core';
-import { buildCommands, searchCommands, RIBBON_GROUPS } from './commands';
+import { buildCommands, isCommandEnabled, searchCommands, RIBBON_GROUPS, type CommandContext } from './commands';
 
 /**
  * The registry is hand-written, which is a deliberate trade (see commands.ts).
@@ -64,6 +64,16 @@ describe('command registry', () => {
   it('covers every tab, so no tab is unreachable from the search box', () => {
     const covered = new Set(commands.map((command) => command.tab));
     expect([...LIVE_TABS].filter((tab) => !covered.has(tab))).toEqual([]);
+  });
+
+  it('keeps reading commands available while blocking edits in Viewing mode', () => {
+    const context = { flags: { restrictEditing: true }, state: { inTable: true } } as CommandContext;
+    for (const id of ['home.bold', 'home.replace', 'insert.table', 'layout.landscape', 'review.compare', 'table.deleteTable']) {
+      expect(isCommandEnabled(commands.find((command) => command.id === id)!, context), id).toBe(false);
+    }
+    for (const id of ['home.find', 'home.selectAll', 'review.restrict', 'view.zoom', 'file.save', 'review.wordCount']) {
+      expect(isCommandEnabled(commands.find((command) => command.id === id)!, context), id).toBe(true);
+    }
   });
 });
 

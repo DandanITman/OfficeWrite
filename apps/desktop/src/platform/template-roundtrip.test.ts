@@ -36,7 +36,7 @@ describe('styled templates through the production schema and DOCX', () => {
     expect(editor.getJSON().content?.[0].attrs).toMatchObject({ spaceBefore: 0, spaceAfter: 0, borderSides: 'bottom' });
   });
 
-  it.each(['report', 'invoice', 'projectbrief', 'creativebrief'])(
+  it.each(['report', 'invoice', 'projectbrief', 'creativebrief', 'essay', 'resume'])(
     'retains the typography, paragraph rules and table fills in %s', async (id) => {
       const template = TEMPLATES.find(entry => entry.id === id)!;
       expect(template, id).toBeDefined();
@@ -91,6 +91,14 @@ describe('styled templates through the production schema and DOCX', () => {
       expect(firstParagraph).toBeDefined();
       const matchingParagraph = nodesOf(restored, 'paragraph').find(node => textOf(node) === textOf(firstParagraph!));
       expect(matchingParagraph?.attrs?.spaceBefore).toBe(0);
+      for (const original of nodesOf(loaded, 'paragraph').filter(node => node.attrs?.firstLineIndent)) {
+        const restoredParagraph = nodesOf(restored, 'paragraph').find(node => textOf(node) === textOf(original));
+        expect(restoredParagraph?.attrs, textOf(original)).toMatchObject({
+          firstLineIndent: original.attrs?.firstLineIndent,
+          ...(original.attrs?.indentLevel ? { indentLevel: original.attrs.indentLevel } : {}),
+          spaceAfter: original.attrs?.spaceAfter,
+        });
+      }
     },
   );
 });

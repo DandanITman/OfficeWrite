@@ -139,6 +139,7 @@ export function ReviewTab({ editor, actions, flags }: RibbonTabProps) {
             size="large"
             onClick={actions.onNewComment}
             testId="ribbon-new-comment"
+            disabled={flags.restrictEditing}
           />
         </RibbonStack>
         <RibbonStack>
@@ -147,7 +148,7 @@ export function ReviewTab({ editor, actions, flags }: RibbonTabProps) {
               icon={<Trash2 size={14} />}
               label="Delete"
               title="Delete comments"
-              disabled={flags.commentCount === 0}
+              disabled={flags.restrictEditing || flags.commentCount === 0}
               testId="ribbon-delete-comment"
             >
               <RibbonMenuItem label="Delete Comment" onClick={() => actions.onDeleteComment('current')} />
@@ -191,6 +192,7 @@ export function ReviewTab({ editor, actions, flags }: RibbonTabProps) {
             active={flags.trackChangesEnabled}
             onClick={actions.onToggleTrackChanges}
             testId="ribbon-track-changes"
+            mainDisabled={flags.restrictEditing}
           >
             {/* The chevron used to open a menu holding one item that ran the
                 same command as the button face. Restrict Editing has no
@@ -198,6 +200,7 @@ export function ReviewTab({ editor, actions, flags }: RibbonTabProps) {
                 and costs no ribbon width inside a menu. */}
             <RibbonMenuItem
               label="Track Changes"
+              disabled={flags.restrictEditing}
               checked={flags.trackChangesEnabled}
               onClick={actions.onToggleTrackChanges}
             />
@@ -266,7 +269,7 @@ export function ReviewTab({ editor, actions, flags }: RibbonTabProps) {
         </RibbonStack>
       </RibbonGroup>
 
-      <RibbonGroup label="Changes">
+      <RibbonGroup label="Changes" disabled={flags.restrictEditing}>
         <RibbonLine>
           <RibbonSplitButton
             icon={<Check size={20} />}
@@ -344,7 +347,7 @@ export function ReviewTab({ editor, actions, flags }: RibbonTabProps) {
         </RibbonStack>
       </RibbonGroup>
 
-      <RibbonGroup label="Compare">
+      <RibbonGroup label="Compare" disabled={flags.restrictEditing}>
         {/* A chevron whose menu held a single item running the same command
             costs a click and delivers nothing. */}
         <RibbonButton

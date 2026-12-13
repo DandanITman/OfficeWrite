@@ -15,6 +15,7 @@ import { HelpTab } from './tabs/HelpTab';
 import { PictureFormatTab } from './tabs/PictureFormatTab';
 import { TableLayoutTab } from './tabs/TableLayoutTab';
 import { FileMenu } from '../components/FileMenu';
+import { RibbonEditingDisabled } from './RibbonKit';
 import {
   RibbonStripActions,
   type EditingMode,
@@ -342,7 +343,9 @@ export function Ribbon({
           data-ribbon-tab={activeTab}
           onMouseDown={preserveEditorFocus}
         >
-          <Panel editor={editor} state={state} actions={actions} flags={flags} />
+          <RibbonEditingDisabled.Provider value={flags.restrictEditing && !['home', 'review', 'view', 'help'].includes(activeTab)}>
+            <Panel editor={editor} state={state} actions={actions} flags={flags} />
+          </RibbonEditingDisabled.Provider>
         </div>
       )}
       <FileMenu

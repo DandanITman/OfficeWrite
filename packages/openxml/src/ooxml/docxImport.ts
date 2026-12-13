@@ -131,10 +131,16 @@ function paragraphAttrs(pPr: XmlNode | undefined): Record<string, unknown> {
   const ind = child(pPr, 'w:ind');
   const left = attr(ind, 'w:left') ?? attr(ind, 'w:start');
   if (left) {
-    // The editor models indent in 36px steps (0.375in), matching its own export.
+    // Keep fractional steps so common half-inch indents do not shift on reopen.
     const px = twipsToPx(left);
-    if (px > 0) attrs.indentLevel = Math.max(1, Math.round(px / 36));
+    if (px > 0) attrs.indentLevel = px / 36;
   }
+  const right = attr(ind, 'w:right') ?? attr(ind, 'w:end');
+  if (right != null && twipsToPx(right) >= 0) attrs.indentRight = twipsToPx(right);
+  const hanging = attr(ind, 'w:hanging');
+  const firstLine = attr(ind, 'w:firstLine');
+  if (hanging != null && twipsToPx(hanging) >= 0) attrs.firstLineIndent = -twipsToPx(hanging);
+  else if (firstLine != null) attrs.firstLineIndent = twipsToPx(firstLine);
 
   const spacing = child(pPr, 'w:spacing');
   if (spacing) {

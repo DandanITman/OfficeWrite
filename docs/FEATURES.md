@@ -43,8 +43,9 @@ the ribbon layout menu.
   which document is open
 - Print with a preview of the paginated document, copies and a page range,
   then the system dialog
-- Recent files with pinning, and remove-from-recent; the backstage Open pane
-  lists them too
+- Recent files with name/folder search, pinning, and explicit remove-from-recent
+  controls. Pinned files stay in Recent and also appear in Favorites. The
+  backstage Open pane lists recent files too.
 - Auto-save on an interval once the document has a path
 - Version history: up to 20 snapshots per document, for every save format
 - Windows file associations: double-clicking a `.docx` or `.officewrite` opens it
@@ -266,6 +267,11 @@ The ribbon itself is keyboard-operable: Left and Right move along the tabs
 tab rather than walking all eight. Opening a menu moves focus into it, the
 arrow keys walk its items, Tab stays inside it, and Escape closes it and puts
 focus back on the button. Alt KeyTips are not built.
+
+Shared dialogs, File, template previews and document prompts contain keyboard
+focus, close with Escape and return focus to their opener. Document shortcuts
+do not run behind a dialog. Viewing mode blocks document-changing transactions
+and disables editing commands while preserving Find, Copy and navigation.
 
 ## Pictures
 

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 /**
  * The shell every dialog in the app shares.
@@ -26,23 +26,15 @@ export function Dialog({
   closeLabel?: string;
   className?: string;
 }) {
-  // Escape closes, as it does in every dialog.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const dialogRef = useModalFocus(onClose);
 
   return (
     <div className="backdrop" onClick={onClose}>
       <div
         className={`dialog panel-card${wide ? ' dialog-wide' : ''}${className ? ` ${className}` : ''}`}
         role="dialog"
+        ref={dialogRef}
+        tabIndex={-1}
         aria-modal="true"
         aria-label={title}
         data-testid={testId}

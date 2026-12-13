@@ -12,6 +12,18 @@ type Mark = { type: string; attrs?: Record<string, unknown> };
 
 const BLOCK_TAGS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'DIV']);
 
+/** Document dimensions are pixels; relative CSS lengths need layout to resolve. */
+function absolutePixels(value: string): number | undefined {
+  const match = /^(-?(?:\d+\.?\d*|\.\d+))(px|pt|pc|in|cm|mm)?$/i.exec(value.trim());
+  if (!match) return undefined;
+  const amount = Number(match[1]);
+  const unit = match[2]?.toLowerCase();
+  if (!unit) return amount === 0 ? 0 : undefined;
+  const scale: Record<string, number> = { px: 1, pt: 4 / 3, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4 };
+  const pixels = amount * scale[unit];
+  return Number.isFinite(pixels) ? pixels : undefined;
+}
+
 function styleMarks(el: HTMLElement): Mark[] {
   const textStyle: Record<string, unknown> = {};
   if (el.style.color) textStyle.color = el.style.color;
@@ -23,14 +35,27 @@ function styleMarks(el: HTMLElement): Mark[] {
 function blockAttrs(el: HTMLElement): Record<string, unknown> {
   const attrs: Record<string, unknown> = {};
   if (el.style.textAlign) attrs.textAlign = el.style.textAlign;
-  if (el.style.marginLeft) {
-    const margin = parseFloat(el.style.marginLeft);
-    if (Number.isFinite(margin) && margin > 0) attrs.indentLevel = Math.max(1, Math.round(margin / 36));
-  }
+  const left = absolutePixels(el.style.marginLeft);
+  const right = absolutePixels(el.style.marginRight);
+  const firstLine = absolutePixels(el.style.textIndent);
+  if (left != null && left > 0) attrs.indentLevel = left / 36;
+  if (right != null && right >= 0) attrs.indentRight = right;
+  if (firstLine != null) attrs.firstLineIndent = firstLine;
   if (el.style.lineHeight) attrs.lineHeight = el.style.lineHeight;
-  if (el.style.marginTop) attrs.spaceBefore = parseFloat(el.style.marginTop);
-  if (el.style.marginBottom) attrs.spaceAfter = parseFloat(el.style.marginBottom);
-  if (el.style.borderLeftColor) attrs.borderColor = el.style.borderLeftColor;
+  const before = absolutePixels(el.style.marginTop);
+  const after = absolutePixels(el.style.marginBottom);
+  if (before != null && before >= 0) attrs.spaceBefore = before;
+  if (after != null && after >= 0) attrs.spaceAfter = after;
+  const borders = [
+    ['top', el.style.borderTopColor, el.style.borderTopStyle],
+    ['bottom', el.style.borderBottomColor, el.style.borderBottomStyle],
+    ['left', el.style.borderLeftColor, el.style.borderLeftStyle],
+    ['right', el.style.borderRightColor, el.style.borderRightStyle],
+  ].filter(([, color, style]) => color && style !== 'none' && style !== 'hidden');
+  if (borders.length) {
+    attrs.borderColor = borders[0][1];
+    attrs.borderSides = borders.length === 4 ? 'all' : borders[0][0];
+  }
   if (el.style.backgroundColor) attrs.shading = el.style.backgroundColor;
   return attrs;
 }

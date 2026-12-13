@@ -18,6 +18,30 @@ afterEach(() => {
  * check that catches that.
  */
 describe('template catalogue', () => {
+  it('keeps an editable notes paragraph after the weekly planner heading', () => {
+    editor = createTestEditor(TEMPLATES.find(template => template.id === 'weeklyplanner')!.content);
+    expect(editor.getJSON().content?.slice(-2).map(node => node.type)).toEqual(['heading', 'paragraph']);
+  });
+
+  it('uses zero paragraph gaps and real first-line and hanging indents in the academic essay', () => {
+    editor = createTestEditor(TEMPLATES.find(template => template.id === 'essay')!.content);
+    const paragraphs = editor.getJSON().content?.filter(node => node.type === 'paragraph') ?? [];
+    expect(paragraphs.every(node => node.attrs?.spaceAfter === 0 && node.attrs?.lineHeight === '2')).toBe(true);
+    expect(paragraphs.filter(node => node.attrs?.firstLineIndent === 48)).toHaveLength(4);
+    expect(paragraphs.filter(node => node.attrs?.firstLineIndent === -48)).toHaveLength(2);
+  });
+
+  it('right-aligns invoice amounts and emphasizes the total due', () => {
+    editor = createTestEditor(TEMPLATES.find(template => template.id === 'invoice')!.content);
+    const table = editor.getJSON().content?.find(node => node.type === 'table');
+    for (const row of table?.content ?? []) {
+      for (const cell of row.content?.slice(1) ?? []) expect(cell.content?.[0].attrs?.textAlign).toBe('right');
+    }
+    const total = table?.content?.at(-1);
+    expect(total?.content?.[0].content?.[0].content?.[0].marks).toContainEqual({ type: 'bold' });
+    expect(total?.content?.at(-1)?.content?.[0].content?.[0].marks).toContainEqual({ type: 'bold' });
+  });
+
   it('has unique ids', () => {
     const ids = TEMPLATES.map((template) => template.id);
     expect(new Set(ids).size).toBe(ids.length);

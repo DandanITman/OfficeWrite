@@ -8,6 +8,16 @@ Officewrite uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Refresh the home screen with a quieter sidebar, clearer headings, readable
+  dark-theme links, and visible template previews below each card. Search recent
+  documents by name or folder, keep pinned files in Recent, label timestamps as
+  Last opened, and give removal a clear button instead of a misleading menu icon.
+- Refine original template typography, fill-in prompts, invoice totals, graduate
+  resume layout and report structure. Academic essays use double spacing with
+  first-line and hanging indents; weekly planners retain an editable Notes area.
+
 ### Added
 
 - Add a manual desktop update checker in About beside the installed version.
@@ -18,16 +28,36 @@ Officewrite uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Enforce Viewing mode for editor commands, undo, notes and document metadata;
+  disable editing actions in the ribbon, command search and side panes while
+  keeping reading, selection, copying and navigation available.
+- Keep keyboard focus inside dialogs, support Escape, return focus to the
+  opener, and prevent document shortcuts from firing behind a modal. Command
+  search exposes its selected result and skips unavailable editing commands.
+- Select the first Find match immediately, refocus an existing Find or Replace
+  bar from its shortcut, focus newly inserted notes, and avoid triggering Find
+  when inserting a footnote. Fit zoom now uses actual paper dimensions.
+- Reserve Ctrl+Shift+S for Save As so it does not toggle strikethrough or get
+  consumed by the editor's default formatting shortcut.
+- Preserve fractional left, right, first-line and hanging indents in DOCX and
+  HTML round trips. Preserve zero paragraph spacing and individual border sides
+  in HTML, and convert supported physical CSS units on import.
 - Give About an opaque white card with readable grey text in both themes, using
   the shared dialog's close button and Escape handling.
 
 ### Documentation
 
+- Record the usability review, remaining compatibility gaps and validation limits
+  in `docs/USABILITY_REVIEW.md`.
 - Explain the optional GitHub update request and remove outdated claims that the
   desktop app never contacts the network. Documents remain local.
 
 ### Testing
 
+- Cover read-only commands, note focus, first-match Find behavior, repeated
+  shortcuts, modal keyboard containment, recent-file search and pinning, ink
+  protection, template typography and paragraph-format round trips. Record the
+  full review results and remaining compatibility limits in the usability report.
 - Add nine native Electron update-check regressions covering both About themes,
   manual requests, numeric version comparison, trusted release links, cached
   results, offline and reconnect behavior, retries, timeouts, rate limits and

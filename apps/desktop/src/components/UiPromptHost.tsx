@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useModalFocus } from '../hooks/useModalFocus';
 import {
   registerUiPromptHost,
   type AlertRequest,
@@ -35,13 +36,6 @@ export function UiPromptHost() {
     return () => registerUiPromptHost(null);
   }, []);
 
-  useEffect(() => {
-    if (promptRequest) {
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    }
-  }, [promptRequest]);
-
   const closePrompt = (result: string | null) => {
     promptRequest?.resolve(result);
     setPromptRequest(null);
@@ -57,11 +51,26 @@ export function UiPromptHost() {
     setConfirmRequest(null);
   };
 
+  const dialogRef = useModalFocus(() => {
+    if (promptRequest) closePrompt(null);
+    else if (confirmRequest) closeConfirm(false);
+    else closeAlert();
+  }, Boolean(promptRequest || alertRequest || confirmRequest));
+
+  useEffect(() => {
+    if (promptRequest) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }, [promptRequest]);
+
   if (promptRequest) {
     return (
       <div className="backdrop ui-prompt-backdrop" onClick={() => closePrompt(null)}>
         <div
           className="dialog panel-card ui-prompt-dialog"
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           data-testid="ui-prompt"
@@ -102,6 +111,8 @@ export function UiPromptHost() {
       <div className="backdrop ui-prompt-backdrop" onClick={closeAlert}>
         <div
           className="dialog panel-card ui-prompt-dialog"
+          ref={dialogRef}
+          tabIndex={-1}
           role="alertdialog"
           data-testid="ui-alert"
           aria-modal="true"
@@ -129,6 +140,8 @@ export function UiPromptHost() {
       <div className="backdrop ui-prompt-backdrop" onClick={() => closeConfirm(false)}>
         <div
           className="dialog panel-card ui-prompt-dialog"
+          ref={dialogRef}
+          tabIndex={-1}
           role="alertdialog"
           data-testid="ui-confirm"
           aria-modal="true"

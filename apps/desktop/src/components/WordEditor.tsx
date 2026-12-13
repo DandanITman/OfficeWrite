@@ -21,12 +21,14 @@ function FootnoteTextField({
   text,
   index,
   label,
+  readOnly,
   onChange,
 }: {
   id: string;
   text: string;
   index: number;
   label: string;
+  readOnly: boolean;
   onChange?: (id: string, text: string) => void;
 }) {
   const fieldRef = useRef<HTMLSpanElement>(null);
@@ -43,7 +45,8 @@ function FootnoteTextField({
     <span
       ref={fieldRef}
       className="doc-footnote-text"
-      contentEditable
+      contentEditable={!readOnly}
+      aria-readonly={readOnly}
       suppressContentEditableWarning
       role="textbox"
       aria-label={`${label} ${index + 1}`}
@@ -507,6 +510,7 @@ export function WordEditor({
                     text={fn.text}
                     index={i}
                     label="Footnote"
+                    readOnly={readOnly}
                     onChange={onFootnoteChange}
                   />
                 </p>
@@ -525,6 +529,7 @@ export function WordEditor({
                     text={note.text}
                     index={i}
                     label="Endnote"
+                    readOnly={readOnly}
                     onChange={onEndnoteChange}
                   />
                 </p>

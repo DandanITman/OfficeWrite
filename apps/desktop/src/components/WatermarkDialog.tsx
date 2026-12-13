@@ -1,3 +1,4 @@
+import { useModalFocus } from '../hooks/useModalFocus';
 import type { Watermark } from '@officewrite/core';
 
 interface WatermarkDialogProps {
@@ -8,11 +9,12 @@ interface WatermarkDialogProps {
 }
 
 export function WatermarkDialog({ open, watermark, onChange, onClose }: WatermarkDialogProps) {
+  const dialogRef = useModalFocus(onClose, open);
   if (!open) return null;
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div className="dialog panel-card" onClick={(e) => e.stopPropagation()}>
+      <div className="dialog panel-card" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Watermark" onClick={(e) => e.stopPropagation()}>
         <h2>Watermark</h2>
         <label className="checkbox-row">
           <input

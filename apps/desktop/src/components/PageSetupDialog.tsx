@@ -1,3 +1,4 @@
+import { useModalFocus } from '../hooks/useModalFocus';
 import type {
   PageSetup,
   PageOrientation,
@@ -28,11 +29,12 @@ export function PageSetupDialog({ open, pageSetup, onChange, onClose }: PageSetu
       );
     }) ?? '';
 
+  const dialogRef = useModalFocus(onClose, open);
   if (!open) return null;
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div className="dialog panel-card" onClick={(e) => e.stopPropagation()}>
+      <div className="dialog panel-card" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Page Setup" onClick={(e) => e.stopPropagation()}>
         <h2>Page Setup</h2>
         <div className="dialog-grid">
           <label>
@@ -190,6 +192,7 @@ interface HeaderFooterDialogProps {
  * commonest arrangement there is - could not be expressed at all.
  */
 export function HeaderFooterDialog({ open, value, onChange, onClose }: HeaderFooterDialogProps) {
+  const dialogRef = useModalFocus(onClose, open);
   if (!open) return null;
 
   const headerZones = headerZonesOf(value);
@@ -213,7 +216,7 @@ export function HeaderFooterDialog({ open, value, onChange, onClose }: HeaderFoo
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div className="dialog panel-card" onClick={(e) => e.stopPropagation()} data-testid="header-footer-dialog">
+      <div className="dialog panel-card" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Header and Footer" onClick={(e) => e.stopPropagation()} data-testid="header-footer-dialog">
         <h2>Header &amp; Footer</h2>
 
         <h3 className="dialog-subhead">Header</h3>

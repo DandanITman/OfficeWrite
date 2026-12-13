@@ -47,7 +47,7 @@ import type {
   PageSetup,
   Watermark,
 } from '@officewrite/core';
-import { PAGE_DIMENSIONS, footerZonesOf, headerZonesOf, zonesEmpty, mergeFieldLabel } from '@officewrite/core';
+import { PAGE_DIMENSIONS, footerZonesOf, headerZonesOf, zonesEmpty, mergeFieldLabel, safeLayoutNumber } from '@officewrite/core';
 import type { MergeFieldAttrs } from '@officewrite/core';
 
 type TipTapNode = {
@@ -382,10 +382,15 @@ function buildCommentIndex(comments: DocumentComment[] | undefined) {
 
 function paragraphFormattingOptions(attrs: Record<string, unknown> = {}) {
   const options: Record<string, unknown> = {};
-  const indentLevel = Number(attrs.indentLevel ?? 0);
-  if (indentLevel > 0) {
-    options.indent = { left: pxToDxa(indentLevel * 36) };
-  }
+  const indent: Record<string, number> = {};
+  const indentLevel = safeLayoutNumber(attrs.indentLevel, 0, 0, 100);
+  const indentRight = safeLayoutNumber(attrs.indentRight);
+  const firstLine = safeLayoutNumber(attrs.firstLineIndent, 0, -10000);
+  if (indentLevel > 0) indent.left = pxToDxa(indentLevel * 36);
+  if (indentRight > 0) indent.right = pxToDxa(indentRight);
+  if (firstLine > 0) indent.firstLine = pxToDxa(firstLine);
+  else if (firstLine < 0) indent.hanging = pxToDxa(-firstLine);
+  if (Object.keys(indent).length) options.indent = indent;
   const spacing: Record<string, number> = {};
   for (const [attribute, property] of [['spaceBefore', 'before'], ['spaceAfter', 'after']]) {
     const value = Number(attrs[attribute]);

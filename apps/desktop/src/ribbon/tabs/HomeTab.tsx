@@ -100,6 +100,7 @@ export function HomeTab({ editor, state, actions, flags }: RibbonTabProps) {
           title="Paste (Ctrl+V)"
           onClick={() => actions.onPaste('default')}
           testId="ribbon-paste"
+          disabled={flags.restrictEditing}
           menuLabel="Paste Options"
         >
           <RibbonMenuHeader label="Paste Options" />
@@ -119,6 +120,7 @@ export function HomeTab({ editor, state, actions, flags }: RibbonTabProps) {
             title="Cut (Ctrl+X)"
             onClick={() => editor && void cutSelection(editor)}
             testId="ribbon-cut"
+            disabled={flags.restrictEditing}
           />
           <RibbonButton
             icon={<Copy size={14} className="icon-copy" />}
@@ -130,6 +132,7 @@ export function HomeTab({ editor, state, actions, flags }: RibbonTabProps) {
           <RibbonButton
             icon={<Paintbrush size={14} className="icon-painter" />}
             label="Format Painter"
+            disabled={flags.restrictEditing}
             title="Format Painter (Ctrl+Shift+C, then Ctrl+Shift+V)"
             active={flags.formatPainterActive}
             onClick={() =>
@@ -140,7 +143,7 @@ export function HomeTab({ editor, state, actions, flags }: RibbonTabProps) {
         </RibbonStack>
       </RibbonGroup>
 
-      <RibbonGroup label="Font" onLaunch={actions.onOpenFontDialog} launchTitle="Font dialog">
+      <RibbonGroup label="Font" disabled={flags.restrictEditing} onLaunch={actions.onOpenFontDialog} launchTitle="Font dialog">
         <RibbonStack>
           <RibbonLine>
             <RibbonCombo
@@ -338,6 +341,7 @@ export function HomeTab({ editor, state, actions, flags }: RibbonTabProps) {
 
       <RibbonGroup
         label="Paragraph"
+        disabled={flags.restrictEditing}
         onLaunch={actions.onOpenParagraphDialog}
         launchTitle="Paragraph dialog"
       >
@@ -574,7 +578,7 @@ export function HomeTab({ editor, state, actions, flags }: RibbonTabProps) {
         </RibbonStack>
       </RibbonGroup>
 
-      <RibbonGroup label="Styles" onLaunch={actions.onOpenStyleEditor} launchTitle="Styles pane">
+      <RibbonGroup label="Styles" disabled={flags.restrictEditing} onLaunch={actions.onOpenStyleEditor} launchTitle="Styles pane">
         <div className="rb-style-gallery">
           {/* A word processor leads Styles with a live tile gallery, so applying Heading 1
               is one click. The caret's current style stays as the first tile,

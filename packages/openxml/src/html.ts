@@ -1,4 +1,4 @@
-import { isEmbeddedImageSource, mergeFieldLabel, safeCssColor, safeCssLength as cssLength, safeFontFamily, safeTextAlignment as alignment, safeExportHref, type MergeFieldAttrs } from '@officewrite/core';
+import { isEmbeddedImageSource, mergeFieldLabel, safeCssColor, safeCssLength as cssLength, safeFontFamily, safeTextAlignment as alignment, safeExportHref, safeLayoutNumber, type MergeFieldAttrs } from '@officewrite/core';
 
 type TipTapNode = {
   type?: string;
@@ -197,13 +197,21 @@ function paragraphStyles(attrs: TipTapNode['attrs']) {
   if (!attrs) return styles;
   const indentLevel = finiteNumber(attrs.indentLevel, 0, 100);
   if (indentLevel > 0) styles.push(`margin-left:${indentLevel * 36}px`);
+  const indentRight = finiteNumber(attrs.indentRight, 0);
+  if (indentRight > 0) styles.push(`margin-right:${indentRight}px`);
+  const firstLine = safeLayoutNumber(attrs.firstLineIndent, 0, -10000);
+  if (firstLine) styles.push(`text-indent:${firstLine}px`);
   const lineHeight = attrs.lineHeight === 'normal' ? 'normal' : cssLength(attrs.lineHeight, true);
   if (lineHeight) styles.push(`line-height:${lineHeight}`);
-  if (attrs.spaceBefore) styles.push(`margin-top:${finiteNumber(attrs.spaceBefore, 0)}px`);
-  if (attrs.spaceAfter) styles.push(`margin-bottom:${finiteNumber(attrs.spaceAfter, 0)}px`);
+  if (attrs.spaceBefore != null) styles.push(`margin-top:${finiteNumber(attrs.spaceBefore, 0)}px`);
+  if (attrs.spaceAfter != null) styles.push(`margin-bottom:${finiteNumber(attrs.spaceAfter, 0)}px`);
   const borderColor = safeCssColor(attrs.borderColor);
   const shading = safeCssColor(attrs.shading);
-  if (borderColor) styles.push(`border-left:3px solid ${borderColor}`, 'padding-left:10px');
+  if (borderColor) {
+    const side = ['top', 'bottom', 'left', 'right'].includes(String(attrs.borderSides)) ? String(attrs.borderSides) : 'left';
+    const property = attrs.borderSides === 'all' || attrs.borderSides === 'outside' ? 'border' : `border-${side}`;
+    styles.push(`${property}:3px solid ${borderColor}`, 'padding-left:10px');
+  }
   if (shading) styles.push(`background:${shading}`, 'padding-top:2px', 'padding-bottom:2px');
   return styles;
 }

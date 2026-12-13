@@ -85,8 +85,9 @@ button {
 
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--accent-ring);
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -1702,14 +1703,14 @@ select:focus-visible {
 }
 
 .home-sidebar {
-  width: 220px;
+  width: 196px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  background: linear-gradient(180deg, #1e3a8a 0%, #1e40af 45%, #2563eb 100%);
+  background: #143d4a;
   color: #e2e8f0;
   padding: 12px 0;
 }
@@ -1793,11 +1794,10 @@ select:focus-visible {
 
 .home-main {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
-  background:
-    radial-gradient(ellipse 90% 60% at 80% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent),
-    linear-gradient(180deg, var(--bg-subtle) 0%, var(--bg-app) 100%);
+  background: var(--bg-subtle);
   padding: 28px 36px 48px;
 }
 
@@ -1807,18 +1807,21 @@ select:focus-visible {
   justify-content: space-between;
   gap: 24px;
   margin-bottom: 28px;
+  flex-wrap: wrap;
 }
 
 .home-main-header h1 {
   margin: 0 0 6px;
-  font-size: 28px;
-  font-weight: 700;
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.025em;
 }
 
 .home-greeting {
   margin: 0;
   color: var(--text-muted);
   font-size: 14px;
+  line-height: 1.6;
 }
 
 .home-header-actions {
@@ -1837,6 +1840,7 @@ select:focus-visible {
   background: var(--bg-panel);
   color: var(--text-secondary);
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .home-new-panel {
@@ -1852,6 +1856,7 @@ select:focus-visible {
 
 .home-template-rail {
   display: flex;
+  align-items: flex-start;
   gap: 16px;
   overflow-x: auto;
   padding: 6px 4px 14px;
@@ -1882,25 +1887,27 @@ select:focus-visible {
 .home-tpl-card-wrap {
   position: relative;
   flex: 0 0 180px;
+  padding-bottom: 34px;
 }
 
 .home-tpl-zoom {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  bottom: 0;
+  right: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: auto;
+  height: 30px;
+  gap: 5px;
+  padding: 0 8px;
+  font-size: 11px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
   color: var(--text-secondary);
   cursor: pointer;
-  /* Hidden until the card is hovered or the button itself is focused, so the
-     grid is not a wall of icons - but always reachable by keyboard. */
-  opacity: 0;
+  opacity: 1;
   transition: opacity var(--transition), color var(--transition);
 }
 
@@ -1927,6 +1934,7 @@ select:focus-visible {
   gap: 6px;
   border: none;
   background: transparent;
+  color: var(--text);
   font-size: 15px;
   font-weight: 600;
   padding: 0 0 14px;
@@ -1949,6 +1957,12 @@ select:focus-visible {
 
 .home-more-templates:hover {
   text-decoration: underline;
+}
+
+[data-theme='dark'] .home-more-templates,
+[data-theme='dark'] .home-clear-filters,
+[data-theme='dark'] .home-tabs button.active {
+  color: #8bc9ed;
 }
 
 /* --- Template gallery ------------------------------------------------- */
@@ -2291,7 +2305,7 @@ select:focus-visible {
 
 .home-doc-table-wrap {
   overflow: auto;
-  max-height: min(420px, calc(100vh - 420px));
+  max-height: 420px;
 }
 
 .home-tabs {
@@ -2299,6 +2313,8 @@ select:focus-visible {
   gap: 4px;
   padding: 12px 16px 0;
   border-bottom: 1px solid var(--border);
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .home-tabs button {
@@ -2324,6 +2340,7 @@ select:focus-visible {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+  table-layout: fixed;
 }
 
 .home-doc-table th {
@@ -2395,6 +2412,62 @@ select:focus-visible {
   padding: 12px 16px;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+.home-doc-table th:nth-child(2) { width: 180px; }
+.home-doc-table th:last-child { width: 100px; }
+.home-doc-table td.home-doc-date { padding: 12px 16px; }
+.home-doc-table td.home-doc-actions { padding: 8px; white-space: nowrap; }
+
+.home-document-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px auto;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+}
+
+.home-document-search input {
+  width: 180px;
+  min-width: 0;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  font-size: 13px;
+}
+
+.home-sidebar :focus-visible { outline-color: #fff; outline-offset: -3px; }
+.home-tpl-card-wrap:focus-within .home-tpl-zoom { opacity: 1; }
+
+@media (max-width: 900px) {
+  .home-sidebar { width: 160px; }
+  .home-main { padding: 24px; }
+  .home-template-hint { display: none; }
+  .home-document-search { margin-left: 0; }
+  .home-doc-table th:nth-child(2) { width: 148px; }
+  .backstage { grid-template-columns: 176px minmax(0, 1fr); }
+  .backstage-content { padding: 24px; }
+}
+
+@media (max-width: 640px) {
+  .home-sidebar { width: 128px; }
+  .home-sidebar-nav button { padding: 10px 8px; gap: 6px; }
+  .home-sidebar-brand { padding-inline: 12px; }
+  .home-main { padding: 20px 14px; }
+  .home-doc-date, .home-doc-table th:nth-child(2) { display: none; }
+  .home-document-search { width: 100%; }
+  .home-document-search input { width: 100%; }
+  .home-tabs { padding-inline: 8px; }
+  .home-tabs button { padding-inline: 8px; }
+  .backstage { grid-template-columns: 136px minmax(0, 1fr); }
+  .backstage-nav button { padding-inline: 12px; }
+  .backstage-nav-back { padding-inline: 0; }
+  .backstage-content { padding: 20px 16px; }
+  .print-pane { grid-template-columns: minmax(0, 1fr); }
 }
 
 .home-doc-actions {

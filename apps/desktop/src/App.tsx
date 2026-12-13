@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   TEMPLATES,
   MARGIN_PRESETS,
+  PAGE_DIMENSIONS,
   applyStyleSet,
   createDocumentEnvelope,
   builtinStylesWithDefaults,
@@ -261,6 +262,8 @@ export default function App() {
   const [envelope, setEnvelope] = useState<DocumentEnvelope>(() =>
     createDocumentEnvelope(TEMPLATES[0].content),
   );
+  const readOnlyRef = useRef(envelope.restrictEditing);
+  readOnlyRef.current = envelope.restrictEditing;
   const [filePath, setFilePath] = useState<string | null>(null);
   const [fileName, setFileName] = useState('Untitled');
   const [isDirty, setDirtyState] = useState(false);
@@ -285,6 +288,7 @@ export default function App() {
   const [backstageSection, setBackstageSection] = useState<BackstageSection>('info');
   const [findOpen, setFindOpen] = useState(false);
   const [findFocus, setFindFocus] = useState<'find' | 'replace'>('find');
+  const [findFocusRequest, setFindFocusRequest] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('print');
@@ -486,12 +490,14 @@ export default function App() {
   useEffect(() => cancelContentMirror, [cancelContentMirror]);
 
   const updateEnvelope = useCallback((partial: Partial<DocumentEnvelope>) => {
+    if (readOnlyRef.current && partial.restrictEditing !== false) return;
     setEnvelope((prev) => ({ ...prev, ...partial }));
     setIsDirty(true);
   }, []);
 
   const updatePageSetup = useCallback(
     (partial: Partial<PageSetup>) => {
+      if (readOnlyRef.current) return;
       setEnvelope((prev) => ({ ...prev, pageSetup: { ...prev.pageSetup, ...partial } }));
       setIsDirty(true);
     },
@@ -835,6 +841,7 @@ export default function App() {
   );
 
   const handleInsertImage = useCallback(async () => {
+    if (readOnlyRef.current) return;
     const path = await selectFileWithFeedback(() => getPlatform().openImageFile());
     if (!path || !editor) return;
     const ext = extOf(path);
@@ -849,7 +856,7 @@ export default function App() {
 
   const handleInsertNote = useCallback(
     (kind: 'footnote' | 'endnote') => {
-      if (!editor) return;
+      if (!editor || readOnlyRef.current) return;
       // The editor mutation happens here, not inside the state updater: React
       // StrictMode double-invokes updaters, which inserted two references per
       // click in development.
@@ -864,7 +871,7 @@ export default function App() {
       window.setTimeout(() => {
         const selector = kind === 'endnote' ? '.doc-endnotes' : '.doc-footnotes';
         const field = document.querySelector<HTMLElement>(
-          `${selector} .doc-footnote-text:last-of-type`,
+          `${selector} .doc-footnote-item:last-child .doc-footnote-text`,
         );
         field?.focus();
       }, 0);
@@ -874,6 +881,7 @@ export default function App() {
 
   const handleNoteChange = useCallback(
     (kind: 'footnote' | 'endnote') => (id: string, text: string) => {
+      if (readOnlyRef.current) return;
       setEnvelope((prev) => {
         const list = kind === 'endnote' ? prev.endnotes : prev.footnotes;
         const next = list.map((note) => (note.id === id ? { ...note, text } : note));
@@ -918,7 +926,7 @@ export default function App() {
   };
 
   const restoreRevision = async (id: string) => {
-    if (!filePath) return;
+    if (!filePath || readOnlyRef.current) return;
     const snapshot = (await getPlatform().loadRevision(filePath, id)) as Partial<DocumentEnvelope>;
     // Normalise through createDocumentEnvelope: a snapshot written by an older
     // build has none of the fields added since, and the ribbon reads them
@@ -933,6 +941,7 @@ export default function App() {
   /** Home > Styles > Style set: restyle the paragraphs already in the document. */
   const applyDesign = useCallback(
     (styleSetId: string) => {
+      if (readOnlyRef.current) return;
       const base = builtinStylesWithDefaults(settings.defaultFontFamily, settings.defaultFontSize);
       const styles = applyStyleSet(base, styleSetId);
       setEnvelope((prev) => ({ ...prev, customStyles: styles, styleSetId }));
@@ -957,10 +966,10 @@ export default function App() {
 
   const addComment = useCallback(
     async () => {
-      if (!editor) return;
+      if (!editor || readOnlyRef.current) return;
       const { from, to, empty } = editor.state.selection;
       const text = await uiPrompt('Comment text');
-      if (!text?.trim()) return;
+      if (!text?.trim() || readOnlyRef.current) return;
       const anchorText = empty ? undefined : editor.state.doc.textBetween(from, to, ' ');
       const comment = newComment(text.trim(), settings.authorName || 'You', anchorText);
       setEnvelope((prev) => ({ ...prev, comments: [...prev.comments, comment] }));
@@ -1347,6 +1356,7 @@ export default function App() {
         setSettings((prev) => ({ ...prev, showFormattingMarks: !prev.showFormattingMarks })),
       onToggleFindReplace: (field) => {
         setFindFocus(field ?? 'find');
+        setFindFocusRequest((request) => request + 1);
         setFindOpen((open) => (field ? true : !open));
       },
 
@@ -1585,7 +1595,7 @@ export default function App() {
       },
       onCompareDocuments: () => {
         void (async () => {
-          if (!editor) return;
+          if (!editor || readOnlyRef.current) return;
           const path = await selectFileWithFeedback(() => getPlatform().openFile());
           if (!path) return;
           const other = await readDocumentAt(path);
@@ -1633,13 +1643,19 @@ export default function App() {
         setAccessibilityOpen(true);
       },
       onZoomToFit: (fit) => {
-        const workspace = document.querySelector('.editor-main');
-        const available = (workspace?.clientWidth ?? 900) - 80;
-        const dims = envelope.pageSetup;
-        const pageWidth = dims.orientation === 'portrait' ? 816 : 1056;
-        if (fit === 'pageWidth') setZoom(Math.max(50, Math.round((available / pageWidth) * 100)));
-        else if (fit === 'onePage') setZoom(70);
-        else setZoom(45);
+        const workspace = document.querySelector('.editor-scroll');
+        const availableWidth = Math.max(100, (workspace?.clientWidth ?? 900) - 80);
+        const availableHeight = Math.max(100, (workspace?.clientHeight ?? 800) - 48);
+        const dimensions = PAGE_DIMENSIONS[envelope.pageSetup.size];
+        const landscape = envelope.pageSetup.orientation === 'landscape';
+        const pageWidth = landscape ? dimensions.height : dimensions.width;
+        const pageHeight = landscape ? dimensions.width : dimensions.height;
+        const widthFit = availableWidth / pageWidth;
+        const heightFit = availableHeight / pageHeight;
+        const scale = fit === 'pageWidth' ? widthFit
+          : fit === 'onePage' ? Math.min(widthFit, heightFit)
+          : Math.min(availableWidth / (pageWidth * 2 + 24), heightFit);
+        setZoom(Math.max(10, Math.min(500, Math.floor(scale * 100))));
       },
 
       onOpenHelp: () => void openProjectUrl(REPO_URL),
@@ -1682,9 +1698,18 @@ export default function App() {
   // Standard keyboard shortcuts that are not editor commands.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // A dialog owns its keyboard interaction, including editable form fields.
+      if (e.defaultPrevented) return;
+      const key = e.key.toLowerCase();
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], .backdrop')) {
+        const appShortcut = (e.ctrlKey && ['n', 'o', 's', 'p', 'f', 'g', 'h', 'k', 'enter', 'f1'].includes(key))
+          || (e.ctrlKey && e.altKey && ['m', 'd'].includes(key))
+          || (e.altKey && key === 'q') || key === 'f7' || key === 'f12';
+        if (appShortcut) e.preventDefault();
+        return;
+      }
       // Ctrl+O and Ctrl+N make sense anywhere; the rest act on an open document.
       const editorOnly = view === 'editor';
-      const key = e.key.toLowerCase();
 
       // Alt+Q opens the command search box.
       if (editorOnly && e.altKey && key === 'q') {
@@ -1693,7 +1718,7 @@ export default function App() {
         return;
       }
 
-      if (editorOnly && e.ctrlKey && key === 's') {
+      if (editorOnly && e.ctrlKey && !e.altKey && key === 's') {
         e.preventDefault();
         // Ctrl+Shift+S is Save As, so it must force the dialog rather than
         // silently overwriting the open file.
@@ -1704,39 +1729,41 @@ export default function App() {
         e.preventDefault();
         void saveDocument(null, true);
       }
-      if (e.ctrlKey && key === 'o') {
+      if (e.ctrlKey && !e.altKey && key === 'o') {
         e.preventDefault();
         (async () => {
           const path = await selectFileWithFeedback(() => getPlatform().openFile());
           if (path) await openDocumentAtPath(path);
         })();
       }
-      if (e.ctrlKey && key === 'n') {
+      if (e.ctrlKey && !e.altKey && key === 'n') {
         e.preventDefault();
         newFromTemplate('blank');
       }
-      if (editorOnly && e.ctrlKey && key === 'f') {
+      if (editorOnly && e.ctrlKey && !e.altKey && key === 'f') {
         e.preventDefault();
         setFindOpen(true);
         setFindFocus('find');
+        setFindFocusRequest((request) => request + 1);
       }
       // Ctrl+G. Without it a long document had no way to jump to a page.
-      if (editorOnly && e.ctrlKey && key === 'g') {
+      if (editorOnly && e.ctrlKey && !e.altKey && key === 'g') {
         e.preventDefault();
         setGoToOpen(true);
       }
       // Ctrl+H is Replace: it must land in the replace field, not repeat Ctrl+F.
-      if (editorOnly && e.ctrlKey && key === 'h') {
+      if (editorOnly && e.ctrlKey && !e.altKey && key === 'h') {
         e.preventDefault();
         setFindOpen(true);
         setFindFocus('replace');
+        setFindFocusRequest((request) => request + 1);
       }
-      if (editorOnly && e.ctrlKey && key === 'p') {
+      if (editorOnly && e.ctrlKey && !e.altKey && key === 'p') {
         e.preventDefault();
         void printDocumentWithFeedback();
       }
       // Ctrl+K runs the same command as Insert > Link.
-      if (editorOnly && e.ctrlKey && key === 'k' && editor) {
+      if (editorOnly && e.ctrlKey && !e.altKey && key === 'k' && editor && !readOnlyRef.current) {
         e.preventDefault();
         void promptForLink(editor);
       }
@@ -1750,11 +1777,11 @@ export default function App() {
           setThesaurusOpen(false);
         }
       }
-      if (e.ctrlKey && e.key === 'F1') {
+      if (e.ctrlKey && !e.altKey && e.key === 'F1') {
         e.preventDefault();
         setRibbonCollapsed((collapsed) => !collapsed);
       }
-      if (editorOnly && e.ctrlKey && e.shiftKey && key === 'e') {
+      if (editorOnly && e.ctrlKey && !e.altKey && e.shiftKey && key === 'e') {
         e.preventDefault();
         updateEnvelope({ trackChangesEnabled: !envelope.trackChangesEnabled });
       }
@@ -1770,11 +1797,11 @@ export default function App() {
         e.preventDefault();
         handleInsertNote('endnote');
       }
-      if (editorOnly && e.ctrlKey && e.shiftKey && key === '8') {
+      if (editorOnly && e.ctrlKey && !e.altKey && e.shiftKey && key === '8') {
         e.preventDefault();
         setSettings((prev) => ({ ...prev, showFormattingMarks: !prev.showFormattingMarks }));
       }
-      if (editorOnly && e.ctrlKey && key === 'enter' && editor) {
+      if (editorOnly && e.ctrlKey && !e.altKey && key === 'enter' && editor) {
         e.preventDefault();
         editor.chain().focus().insertPageBreak().run();
       }
@@ -1868,8 +1895,8 @@ export default function App() {
           onSave={() => void saveDocument()}
           onUndo={() => editor?.chain().focus().undo().run()}
           onRedo={() => editor?.chain().focus().redo().run()}
-          canUndo={!!editor?.can().undo()}
-          canRedo={!!editor?.can().redo()}
+          canUndo={!readOnly && !!editor?.can().undo()}
+          canRedo={!readOnly && !!editor?.can().redo()}
           onHome={() => setView('home')}
           onRename={() => void renameCurrentFile()}
           canRename={Boolean(filePath)}
@@ -1941,6 +1968,8 @@ export default function App() {
             editor={editor}
             open={findOpen}
             focusField={findFocus}
+            focusRequest={findFocusRequest}
+            readOnly={readOnly}
             onClose={() => setFindOpen(false)}
           />
           {readOnly && (
@@ -2024,6 +2053,7 @@ export default function App() {
             </div>
             <ProofingPane
               open={proofingOpen}
+              readOnly={readOnly}
               editor={editor}
               issues={proofingIssues}
               language={settings.language}
@@ -2037,6 +2067,7 @@ export default function App() {
             />
             <ThesaurusPane
               open={thesaurusOpen}
+              readOnly={readOnly}
               editor={editor}
               selectionText={ribbonState.selectionText}
               onClose={() => setThesaurusOpen(false)}
@@ -2056,6 +2087,7 @@ export default function App() {
             />
             <CommentsPane
               open={commentsOpen}
+              readOnly={readOnly}
               editor={editor}
               comments={envelope.comments}
               onAdd={(text, anchorText) => {
