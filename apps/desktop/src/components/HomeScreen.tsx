@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useModalFocus } from '../hooks/useModalFocus';
 import {
   Home,
   FilePlus,
@@ -13,7 +14,7 @@ import {
   Moon,
   Sun,
   FileText,
-  MoreHorizontal,
+  X,
   Pin,
   PinOff,
   LayoutGrid,
@@ -140,6 +141,7 @@ function TemplateCard({
         }}
       >
         <Maximize2 size={13} />
+        <span>Preview</span>
       </button>
     </div>
   );
@@ -158,33 +160,14 @@ function TemplatePreviewDialog({
   onCreate: () => void;
   onClose: () => void;
 }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
-    dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); onClose(); }
-      if (event.key === 'Tab') {
-        const controls = dialogRef.current?.querySelectorAll<HTMLElement>('button, [href], input, [tabindex="0"]');
-        if (!controls?.length) return;
-        const first = controls[0];
-        const last = controls[controls.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      if (previousFocus?.isConnected) previousFocus.focus();
-    };
-  }, [onClose]);
+  const dialogRef = useModalFocus(onClose);
 
   return (
     <div className="backdrop" onClick={onClose}>
       <div
         className="dialog panel-card template-preview-dialog"
         ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`${template.name} preview`}
@@ -243,10 +226,13 @@ export function HomeScreen({
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [documentQuery, setDocumentQuery] = useState('');
 
   const favorites = recents.filter((r) => r.pinned);
-  const recentDocs = recents.filter((r) => !r.pinned);
-  const displayed = tab === 'favorites' ? favorites : recentDocs;
+  const documentTerms = documentQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const displayed = (tab === 'favorites' ? favorites : recents).filter((file) =>
+    documentTerms.every((term) => `${file.name} ${file.path}`.toLocaleLowerCase().includes(term)),
+  );
 
   const featured = FEATURED_TEMPLATE_IDS.map((id) => TEMPLATES.find((t) => t.id === id)).filter(
     (t): t is Template => t !== undefined,
@@ -437,10 +423,9 @@ export function HomeScreen({
       <main className="home-main">
         <header className="home-main-header">
           <div>
-            <h1>Get Started</h1>
+            <h1>Your next great document starts here.</h1>
             <p className="home-greeting">
-              A free alternative to Microsoft Word, LibreOffice and OpenOffice. A non-profit
-              educational project, open source for anyone to edit.
+              Start fresh, make a template your own, or pick up where you left off.
             </p>
           </div>
           <div className="home-header-actions">
@@ -452,7 +437,7 @@ export function HomeScreen({
 
         <section className="home-new-panel">
           <div className="home-panel-head">
-            <button className="home-panel-toggle" onClick={() => setNewExpanded((v) => !v)}>
+            <button className="home-panel-toggle" aria-expanded={newExpanded} aria-controls="home-template-shelf" onClick={() => setNewExpanded((v) => !v)}>
               {newExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
               <span>New</span>
             </button>
@@ -465,7 +450,7 @@ export function HomeScreen({
             </button>
           </div>
           {newExpanded && (
-            <div className="home-template-rail-scroll">
+            <div className="home-template-rail-scroll" id="home-template-shelf">
               <div className="home-template-rail">
               <button className="home-tpl-card home-tpl-blank" onClick={() => onNewFromTemplate('blank')} data-testid="home-blank-template">
                 <div className="home-tpl-thumb blank">
@@ -488,25 +473,33 @@ export function HomeScreen({
 
         <section className="home-docs-panel">
           <div className="home-tabs">
-            <button className={tab === 'recent' ? 'active' : ''} onClick={() => setTab('recent')} data-testid="home-tab-recent">
+            <button className={tab === 'recent' ? 'active' : ''} aria-pressed={tab === 'recent'} onClick={() => setTab('recent')} data-testid="home-tab-recent">
               <Clock size={14} /> Recent
             </button>
-            <button className={tab === 'favorites' ? 'active' : ''} onClick={() => setTab('favorites')} data-testid="home-tab-favorites">
+            <button className={tab === 'favorites' ? 'active' : ''} aria-pressed={tab === 'favorites'} onClick={() => setTab('favorites')} data-testid="home-tab-favorites">
               <Star size={14} /> Favorites
             </button>
+            <label className="home-document-search">
+              <Search size={15} aria-hidden />
+              <input type="search" aria-label="Search recent documents" placeholder="Search documents" value={documentQuery} onChange={(event) => setDocumentQuery(event.target.value)} />
+            </label>
           </div>
 
           {displayed.length === 0 ? (
             <div className="home-empty-table">
               <FileText size={32} strokeWidth={1.25} />
               <p>
-                {tab === 'favorites'
+                {documentQuery.trim()
+                  ? `No documents match “${documentQuery.trim()}”. Try a different name or folder.`
+                  : tab === 'favorites'
                   ? 'Pin documents from Recent to see them here.'
                   : 'No recent documents yet. Create a new document or open a file.'}
               </p>
-              <button className="icon-btn primary" onClick={() => onNewFromTemplate('blank')}>
-                New Document
-              </button>
+              {documentQuery.trim() ? (
+                <button className="icon-btn primary" onClick={() => setDocumentQuery('')}>Clear search</button>
+              ) : (
+                <button className="icon-btn primary" onClick={() => onNewFromTemplate('blank')}>New Document</button>
+              )}
             </div>
           ) : (
             <div className="home-doc-table-wrap">
@@ -514,7 +507,7 @@ export function HomeScreen({
                 <thead>
                   <tr>
                     <th>Name</th>
-                    <th>Date modified</th>
+                    <th>Last opened</th>
                     <th aria-label="Actions" />
                   </tr>
                 </thead>
@@ -522,7 +515,7 @@ export function HomeScreen({
                   {displayed.map((file) => (
                     <tr key={file.path} className="home-doc-row" data-testid="home-recent-row">
                       <td>
-                        <button className="home-doc-link" onClick={() => onOpenRecent(file.path)}>
+                        <button className="home-doc-link" title={file.path} onClick={() => onOpenRecent(file.path)}>
                           <span className="home-doc-icon">
                             <FileText size={16} />
                           </span>
@@ -538,6 +531,8 @@ export function HomeScreen({
                           className="icon-btn ghost-muted"
                           onClick={() => onTogglePin(file.path)}
                           title={file.pinned ? 'Unpin' : 'Pin to favorites'}
+                          aria-label={`${file.pinned ? 'Unpin' : 'Pin'} ${file.name}`}
+                          aria-pressed={Boolean(file.pinned)}
                         >
                           {file.pinned ? <PinOff size={16} /> : <Pin size={16} />}
                         </button>
@@ -545,9 +540,10 @@ export function HomeScreen({
                           className="icon-btn ghost-muted"
                           onClick={() => onRemoveRecent(file.path)}
                           title="Remove from recent"
+                          aria-label={`Remove ${file.name} from recent`}
                           data-testid={`home-remove-recent-${file.name}`}
                         >
-                          <MoreHorizontal size={16} />
+                          <X size={16} />
                         </button>
                       </td>
                     </tr>

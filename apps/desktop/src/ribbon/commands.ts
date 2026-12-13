@@ -40,6 +40,18 @@ export interface RibbonCommand {
   enabled?: (ctx: CommandContext) => boolean;
 }
 
+const READ_ONLY_COMMANDS = new Set([
+  'home.find', 'home.selectAll', 'home.formattingMarks', 'references.showNotes',
+  'review.spelling', 'review.thesaurus', 'review.wordCount', 'review.accessibility',
+  'review.showComments', 'review.allMarkup', 'review.noMarkup', 'review.reviewingPane',
+  'review.restrict',
+]);
+
+export function isCommandEnabled(command: RibbonCommand, context: CommandContext): boolean {
+  const readingCommand = ['file', 'view', 'help'].includes(command.tab) || READ_ONLY_COMMANDS.has(command.id);
+  return (!context.flags.restrictEditing || readingCommand) && (command.enabled?.(context) ?? true);
+}
+
 /** Every editor command focuses first, so it applies to the live selection. */
 const chain = (ctx: CommandContext) => ctx.editor?.chain().focus();
 

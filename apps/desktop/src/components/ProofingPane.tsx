@@ -5,6 +5,7 @@ import { getPlatform } from '../platform';
 
 interface ProofingPaneProps {
   open: boolean;
+  readOnly?: boolean;
   editor: Editor | null;
   issues: DocumentProofingIssue[];
   language: string;
@@ -22,6 +23,7 @@ interface ProofingPaneProps {
  */
 export function ProofingPane({
   open,
+  readOnly = false,
   editor,
   issues,
   language,
@@ -74,7 +76,7 @@ export function ProofingPane({
   }, [open, current?.text, current?.kind, language]);
 
   const replaceWith = (replacement: string, all: boolean) => {
-    if (!editor || !current) return;
+    if (!editor || !current || readOnly) return;
     if (!all) {
       editor
         .chain()
@@ -151,11 +153,12 @@ export function ProofingPane({
                     <button
                       className="icon-btn primary"
                       onClick={() => replaceWith(suggestion, false)}
+                      disabled={readOnly}
                       data-testid={`proofing-change-${suggestion}`}
                     >
                       {suggestion}
                     </button>
-                    <button className="icon-btn" onClick={() => replaceWith(suggestion, true)}>
+                    <button className="icon-btn" disabled={readOnly} onClick={() => replaceWith(suggestion, true)}>
                       Change All
                     </button>
                   </div>

@@ -11,11 +11,13 @@ import { THESAURUS_WORD_COUNT, lookupThesaurus } from '@officewrite/core';
  */
 export function ThesaurusPane({
   open,
+  readOnly = false,
   editor,
   selectionText,
   onClose,
 }: {
   open: boolean;
+  readOnly?: boolean;
   editor: Editor | null;
   selectionText: string;
   onClose: () => void;
@@ -27,7 +29,7 @@ export function ThesaurusPane({
   if (!open) return null;
 
   const replace = (replacement: string) => {
-    if (!editor) return;
+    if (!editor || readOnly) return;
     const { from, to, empty } = editor.state.selection;
     if (empty) {
       editor.chain().focus().insertContent(replacement).run();
@@ -73,6 +75,7 @@ export function ThesaurusPane({
                       key={synonym}
                       className="icon-btn"
                       onClick={() => replace(synonym)}
+                      disabled={readOnly}
                       data-testid={`thesaurus-synonym-${synonym}`}
                     >
                       {synonym}
@@ -86,7 +89,7 @@ export function ThesaurusPane({
                 <h4>Antonyms</h4>
                 <div className="thesaurus-words">
                   {entry.antonyms.map((antonym) => (
-                    <button key={antonym} className="icon-btn" onClick={() => replace(antonym)}>
+                    <button key={antonym} className="icon-btn" disabled={readOnly} onClick={() => replace(antonym)}>
                       {antonym}
                     </button>
                   ))}

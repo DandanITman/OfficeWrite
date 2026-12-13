@@ -1,3 +1,4 @@
+import { useModalFocus } from '../hooks/useModalFocus';
 import { useEffect, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 
@@ -27,6 +28,7 @@ export function GoToDialog({ open, editor, pages, onClose }: GoToDialogProps) {
     if (open) setValue('1');
   }, [open]);
 
+  const dialogRef = useModalFocus(onClose, open);
   if (!open) return null;
 
   const go = () => {
@@ -93,7 +95,7 @@ export function GoToDialog({ open, editor, pages, onClose }: GoToDialogProps) {
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div className="dialog" onClick={(e) => e.stopPropagation()} data-testid="go-to-dialog">
+      <div className="dialog" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Go To" onClick={(e) => e.stopPropagation()} data-testid="go-to-dialog">
         <h2>Go To</h2>
         <div className="field-row">
           <label htmlFor="goto-target">Go to what</label>

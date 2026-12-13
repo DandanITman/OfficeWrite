@@ -30,6 +30,8 @@ function paragraphStyle(node: PreviewNode): CSSProperties {
     style.paddingLeft = '0.6em';
   }
   if (attrs.indentLevel) style.marginLeft = em(Number(attrs.indentLevel) * 36);
+  if (attrs.indentRight) style.marginRight = em(attrs.indentRight);
+  if (attrs.firstLineIndent) style.textIndent = em(attrs.firstLineIndent);
   return style;
 }
 

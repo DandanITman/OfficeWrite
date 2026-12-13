@@ -162,6 +162,43 @@ test.describe('Template previews', () => {
     await expect(trigger).toBeFocused();
   });
 
+  test('academic essay preview and editor retain paragraph and citation indents', async ({ page }) => {
+    await page.getByTestId('home-nav-new').click();
+    await page.getByTestId('template-search').fill('Academic Essay');
+    await page.getByTestId('home-template-preview-essay').click();
+    const preview = page.getByTestId('template-preview-dialog');
+    const introduction = preview.locator('.tp-p').filter({ hasText: 'Open with the specific thing' });
+    await expect(introduction).toHaveCSS('margin-bottom', '0px');
+    expect(await introduction.evaluate(element => parseFloat(getComputedStyle(element).textIndent))).toBeGreaterThan(0);
+    const citation = preview.getByLabel('Template page 2', { exact: true }).locator('.tp-p').filter({ hasText: '[Title of Book]' });
+    expect(await citation.evaluate(element => parseFloat(getComputedStyle(element).textIndent))).toBeLessThan(0);
+    await page.getByTestId('template-preview-create').click();
+    const editor = page.getByTestId('word-editor');
+    await expect(editor.locator('p').filter({ hasText: 'Open with the specific thing' })).toHaveCSS('text-indent', '48px');
+    await expect(editor.locator('p').filter({ hasText: '[Title of Book]' })).toHaveCSS('text-indent', '-48px');
+    await expect(editor.locator('p').filter({ hasText: '[Title of Book]' })).toHaveCSS('margin-left', '48px');
+  });
+
+  test('invoice preview aligns amounts and emphasizes the total due', async ({ page }) => {
+    await page.getByTestId('home-template-preview-invoice').click();
+    const preview = page.getByTestId('template-preview-dialog').getByTestId('template-preview-invoice');
+    const total = preview.locator('tr').filter({ hasText: 'Total due' });
+    await expect(total.locator('td').last().locator('.tp-p')).toHaveCSS('text-align', 'right');
+    await expect(total.locator('td').last().locator('span')).toHaveCSS('font-weight', '700');
+  });
+
+  test('weekly planner has a writable paragraph below Notes', async ({ page }) => {
+    await page.getByTestId('home-nav-new').click();
+    await page.getByTestId('template-search').fill('Weekly Planner');
+    await page.getByTestId('home-template-weeklyplanner').click();
+    const editor = page.getByTestId('word-editor');
+    const notes = editor.locator('> p').last();
+    await notes.click();
+    await page.keyboard.type('Remember the Thursday appointment.');
+    await expect(notes).toHaveText('Remember the Thursday appointment.');
+    await expect(editor.locator('h2').last()).toHaveText('Notes');
+  });
+
   for (const [id, query, heading, section] of [
     ['projectbrief', 'Project Brief', '[Project name]', 'Success measures'],
     ['decisionlog', 'Decision Log', '[Decision to make]', 'Options considered'],

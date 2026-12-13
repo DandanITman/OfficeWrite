@@ -1,3 +1,4 @@
+import { useModalFocus } from '../hooks/useModalFocus';
 import type { Editor } from '@tiptap/react';
 import { readabilityStats } from '@officewrite/core';
 
@@ -10,6 +11,7 @@ interface WordCountDialogProps {
 
 /** Word count details. The View tab previously had no such command at all. */
 export function WordCountDialog({ open, editor, pages, onClose }: WordCountDialogProps) {
+  const dialogRef = useModalFocus(onClose, open);
   if (!open) return null;
 
   const text = editor?.getText() ?? '';
@@ -39,7 +41,7 @@ export function WordCountDialog({ open, editor, pages, onClose }: WordCountDialo
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div className="dialog" onClick={(e) => e.stopPropagation()} data-testid="word-count-dialog">
+      <div className="dialog" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Word Count" onClick={(e) => e.stopPropagation()} data-testid="word-count-dialog">
         <h2>Word Count</h2>
         <table className="word-count-table">
           <tbody>

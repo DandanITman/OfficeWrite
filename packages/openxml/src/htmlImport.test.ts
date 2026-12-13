@@ -24,6 +24,41 @@ function marksOn(doc: TipTapNode, word: string): string[] {
 }
 
 describe('HTML import', () => {
+  it('converts physical CSS units into document pixels', () => {
+    const doc = importFromHtml('<p style="margin-left:0.5in;text-indent:-36pt;margin-right:1cm;margin-top:2pc;margin-bottom:5mm">Citation</p>');
+    const attrs = collect(doc, 'paragraph')[0].attrs!;
+    expect(attrs.indentLevel).toBe(4 / 3);
+    expect(attrs.firstLineIndent).toBe(-48);
+    expect(attrs.indentRight).toBeCloseTo(96 / 2.54);
+    expect(attrs.spaceBefore).toBe(32);
+    expect(attrs.spaceAfter).toBeCloseTo(5 * 96 / 25.4);
+  });
+
+  it('does not mistake relative or calculated CSS lengths for pixels', () => {
+    const doc = importFromHtml('<p style="margin-left:20%;text-indent:2em;margin-right:calc(10% + 1px);margin-top:1rem">Body</p>');
+    expect(collect(doc, 'paragraph')[0].attrs).not.toHaveProperty('indentLevel');
+    expect(collect(doc, 'paragraph')[0].attrs).not.toHaveProperty('firstLineIndent');
+    expect(collect(doc, 'paragraph')[0].attrs).not.toHaveProperty('indentRight');
+    expect(collect(doc, 'paragraph')[0].attrs).not.toHaveProperty('spaceBefore');
+  });
+
+  it.each([48, -48])('preserves paragraph indents and zero spacing through HTML for %s px first lines', (firstLineIndent) => {
+    const attrs = { indentLevel: 4 / 3, indentRight: 24, firstLineIndent, spaceBefore: 0, spaceAfter: 0, lineHeight: '2' };
+    const html = exportToHtml({ type: 'doc', content: [{ type: 'paragraph', attrs, content: [{ type: 'text', text: 'Essay paragraph' }] }] });
+    const rendered = new DOMParser().parseFromString(html, 'text/html').querySelector('p')!;
+    expect(rendered.style.marginLeft).toBe('48px');
+    expect(rendered.style.textIndent).toBe(`${firstLineIndent}px`);
+    expect(rendered.style.marginBottom).toBe('0px');
+    expect(collect(importFromHtml(html), 'paragraph')[0]?.attrs).toMatchObject(attrs);
+  });
+
+  it.each(['top', 'bottom', 'left', 'right', 'all'])('preserves a %s paragraph border through HTML', (borderSides) => {
+    const html = exportToHtml({ type: 'doc', content: [{
+      type: 'paragraph', attrs: { borderSides, borderColor: '#24536c' }, content: [{ type: 'text', text: 'Section divider' }],
+    }] });
+    expect(collect(importFromHtml(html), 'paragraph')[0]?.attrs).toMatchObject({ borderSides, borderColor: 'rgb(36, 83, 108)' });
+  });
+
   it('imports headings and paragraphs', () => {
     const doc = importFromHtml('<h1>Title</h1><p>Body</p>');
     const headings = collect(doc, 'heading');

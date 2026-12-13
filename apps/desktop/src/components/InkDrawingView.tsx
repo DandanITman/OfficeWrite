@@ -52,6 +52,7 @@ export function InkDrawingView({ node, updateAttributes, selected, editor, getPo
   };
 
   const onPointerDown = (event: React.PointerEvent) => {
+    if (!editor.isEditable) return;
     const { tool, color, width: penWidth } = settings();
     if (tool === 'select') {
       // Select the canvas explicitly so the contextual Draw tab reopens. Only
@@ -101,6 +102,7 @@ export function InkDrawingView({ node, updateAttributes, selected, editor, getPo
   };
 
   const startResize = (event: React.MouseEvent) => {
+    if (!editor.isEditable) return;
     event.preventDefault();
     event.stopPropagation();
     const startX = event.clientX;

@@ -28,6 +28,14 @@ function marksOn(node: TipTapNode, word: string): string[] {
 }
 
 describe('DOCX round trip', () => {
+  it.each([48, -48])('preserves half-inch paragraph margins and a %s px first-line indent', async (firstLineIndent) => {
+    const attrs = { indentLevel: 4 / 3, indentRight: 24, firstLineIndent, spaceBefore: 0, spaceAfter: 0, lineHeight: '2' };
+    const result = await roundTrip({ type: 'doc', content: [{
+      type: 'paragraph', attrs, content: [{ type: 'text', text: 'An indented paragraph that must retain its layout.' }],
+    }] });
+    expect(collect(result.content, 'paragraph')[0]?.attrs).toMatchObject(attrs);
+  });
+
   it('preserves zero page margins and explicit zero paragraph spacing', async () => {
     const result = await roundTrip({
       type: 'doc', content: [{

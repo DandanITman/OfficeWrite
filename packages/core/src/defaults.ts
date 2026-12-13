@@ -39,6 +39,7 @@ type ParagraphAttrs = {
   borderSides?: string;
   lineHeight?: string;
   indentLevel?: number;
+  firstLineIndent?: number;
 };
 
 /** A run of text, optionally bold, italic or underlined. */
@@ -589,40 +590,32 @@ const TEMPLATE_CONTENT: Template[] = [
 
   {
     id: 'resume',
-    /**
-     * The Harvard format, as taught by Harvard's Office of Career Services.
-     * Its distinguishing features are Education first rather than Experience,
-     * a Leadership & Activities section, and Skills & Interests last. Bullets
-     * lead with an action verb and carry a number, because the format's whole
-     * argument is that accomplishments beat duties.
-     */
     name: 'Resume',
-    description: 'Harvard-format resume: education first, then experience',
+    description: 'A classic graduate resume with education, experience and achievements',
     category: 'Resumes and Cover Letters',
-    keywords: ['cv', 'job', 'application', 'harvard', 'graduate'],
+    keywords: ['cv', 'job', 'application', 'classic', 'graduate'],
     content: doc(
-      h(1, 'Your Name'),
-      p('Street Address • City, State ZIP • email@address.com • (000) 000-0000'),
+      h(1, '[Your Name]', { textAlign: 'center' }),
+      p('[City, State] · [Email] · [Phone] · [Portfolio or profile]', { textAlign: 'center', styleId: 'subtitle' }),
       h(2, 'Education'),
-      p('University Name, City, State'),
-      p('Degree, Concentration. GPA 0.00. Graduation Month Year'),
-      p('Relevant coursework: list courses that support the role you are applying for.'),
+      rich({}, t('[University or college]', 'bold'), t(' · [City, State]')),
+      p('[Degree and field of study] · [Graduation month and year]'),
+      p('[Relevant coursework, honours or a project that supports your application.]'),
       h(2, 'Experience'),
-      p('Organization, City, State'),
-      p('Position Title. Month Year – Month Year'),
+      rich({}, t('[Position title]', 'bold'), t(' · [Organisation] · [City, State]')),
+      p('[Month Year – Month Year]', { styleId: 'subtitle' }),
       ul(
-        'Begin with an action verb and state the result, with a number wherever you can.',
-        'Describe what you achieved, not the duties you were assigned.',
-        'Use past tense for previous roles and present tense for current ones.',
+        '[Action you took] that achieved [result], measured by [number or evidence].',
+        '[Problem you solved] using [skill or method], leading to [outcome].',
+        '[Contribution to the team] and [its effect on the work].',
       ),
       h(2, 'Leadership & Activities'),
-      p('Organization, City, State'),
-      p('Role. Month Year – Month Year'),
-      ul('Describe the contribution and its effect on the group.'),
+      rich({}, t('[Role]', 'bold'), t(' · [Organisation] · [Month Year – Month Year]')),
+      ul('[What you organised or contributed] and [the result for the group].'),
       h(2, 'Skills & Interests'),
-      p('Technical: software, tools and methods'),
-      p('Language: language and level of fluency'),
-      p('Interests: a short, genuine list'),
+      rich({}, t('Technical: ', 'bold'), t('[Software, tools and methods relevant to the role]')),
+      rich({}, t('Languages: ', 'bold'), t('[Language and proficiency]')),
+      rich({}, t('Interests: ', 'bold'), t('[Two or three specific interests]')),
     ),
   },
   {
@@ -640,7 +633,7 @@ const TEMPLATE_CONTENT: Template[] = [
       hr(),
       h(2, 'Summary'),
       p(
-        'Two sentences: what you do, how long you have done it, and the single result you are proudest of. Name the role you want.',
+        '[Your profession or specialism] with [experience] in [field]. Bringing [transferable skill] and a record of [specific achievement] to [target role].',
       ),
       h(2, 'Core Skills'),
       table(
@@ -683,15 +676,15 @@ const TEMPLATE_CONTENT: Template[] = [
       p('Dear [Hiring manager name],'),
       p(),
       p(
-        'Open by naming the role and where you saw it, then say in one sentence why you are a serious candidate for it. Avoid "I am writing to apply".',
+        'The [role] at [company] interests me because [specific connection to the work]. My experience in [relevant area] would help your team [contribution tied to the role].',
       ),
       p(),
       p(
-        'Spend the middle paragraph on one accomplishment that matches what the posting asks for. Give the situation, what you did, and the result with a number in it. One good example beats three vague ones.',
+        'At [organisation], I [action that demonstrates a required skill]. This resulted in [measurable outcome]. That experience has prepared me to [responsibility named in the job description].',
       ),
       p(),
       p(
-        'Close on the company rather than yourself: what you noticed about their work and what you would want to contribute. Then ask for the conversation.',
+        'I value [specific aspect of the company or its work] and would welcome the opportunity to discuss how I could contribute to [team or goal]. You can reach me at [email or phone].',
       ),
       p(),
       p('Thank you for your time.'),
@@ -840,7 +833,7 @@ const TEMPLATE_CONTENT: Template[] = [
   {
     id: 'essay',
     name: 'Academic Essay',
-    description: 'MLA-style heading, double spacing and a Works Cited page',
+    description: 'Double-spaced essay with indented paragraphs and a Works Cited page',
     category: 'Education',
     keywords: ['mla', 'paper', 'school', 'college', 'assignment', 'citation'],
     content: doc(
@@ -851,26 +844,26 @@ const TEMPLATE_CONTENT: Template[] = [
       p('[Title of Your Essay]', { textAlign: 'center', lineHeight: '2' }),
       p(
         'Open with the specific thing you are going to argue about, not with a definition or a sweeping claim about history. End this paragraph with your thesis: one sentence a reader could disagree with.',
-        { lineHeight: '2' },
+        { lineHeight: '2', firstLineIndent: 48 },
       ),
       p(
         'Each body paragraph makes one point. State it, support it with evidence, quote or cite the source, then explain how the evidence proves the point - that last step is the one students skip.',
-        { lineHeight: '2' },
+        { lineHeight: '2', firstLineIndent: 48 },
       ),
       p(
         'Deal with the strongest objection to your thesis rather than the weakest. Saying why it does not sink your argument is what makes the argument credible.',
-        { lineHeight: '2' },
+        { lineHeight: '2', firstLineIndent: 48 },
       ),
       p(
         'Close by saying what follows from the argument. Do not simply restate the introduction in different words.',
-        { lineHeight: '2' },
+        { lineHeight: '2', firstLineIndent: 48 },
       ),
       { type: 'pageBreak' },
       p('Works Cited', { textAlign: 'center', lineHeight: '2' }),
-      p('Author Last, First. Title of Book. Publisher, Year.', { lineHeight: '2' }),
+      p('[Author Last, First]. [Title of Book]. [Publisher], [Year].', { lineHeight: '2', indentLevel: 4 / 3, firstLineIndent: -48 }),
       p(
-        'Author Last, First. "Title of Article." Journal, vol. 0, no. 0, Year, pp. 00–00.',
-        { lineHeight: '2' },
+        '[Author Last, First]. "[Title of Article]." [Journal], vol. [0], no. [0], [Year], pp. [00–00].',
+        { lineHeight: '2', indentLevel: 4 / 3, firstLineIndent: -48 },
       ),
     ),
   },
@@ -1326,24 +1319,35 @@ function designTemplate(template: Template): Template {
   const creative = template.category === 'Creative';
   const poster = template.category === 'Flyers';
   const compact = ['resume', 'resume-modern', 'agenda', 'minutes', 'syllabus', 'budget', 'lessonplan', 'proposal'].includes(template.id);
-  const accent = academic || template.id === 'resume' ? '#20252b'
+  const identities: Record<string, { accent: string; pale: string; titleFont?: string }> = {
+    report: { accent: '#334e68', pale: '#edf2f7' },
+    invoice: { accent: '#245b52', pale: '#edf5f2' },
+    newsletter: { accent: '#7a4936', pale: '#f7f0ea', titleFont: 'Georgia' },
+    'resume-modern': { accent: '#225d65', pale: '#edf5f5' },
+    casestudy: { accent: '#34546b', pale: '#eef3f7' },
+    editorialcalendar: { accent: '#62513c', pale: '#f6f2eb' },
+    storyoutline: { accent: '#655272', pale: '#f3eff6' },
+    greetingcard: { accent: '#526c55', pale: '#eff5ef' },
+  };
+  const identity = identities[template.id];
+  const accent = identity?.accent ?? (academic || template.id === 'resume' ? '#20252b'
     : creative ? '#875136'
       : template.category === 'Education' ? '#496747'
         : template.category === 'Personal' ? '#236b63'
           : celebratory ? '#8c4358'
-            : poster ? '#9a4627' : '#24536c';
-  const pale = creative || poster ? '#f6f0e9' : celebratory ? '#fbf0f3'
-    : ['Education', 'Personal'].includes(template.category) ? '#eff5ef' : '#edf5f7';
+            : poster ? '#9a4627' : '#24536c');
+  const pale = identity?.pale ?? (creative || poster ? '#f6f0e9' : celebratory ? '#fbf0f3'
+    : ['Education', 'Personal'].includes(template.category) ? '#eff5ef' : '#edf5f7');
   const font = classic ? 'Times New Roman' : celebratory || creative ? 'Georgia' : 'Calibri';
   const size = academic ? 12 : compact ? 10 : 11;
   const titleSize = poster ? 36 : celebratory ? 30 : classic ? 22 : creative ? 28 : 26;
 
-  function styleNode(node: Block, context: { size: number; color: string; bold?: boolean; inCell?: boolean } = { size, color: '#27313b' }): Block {
+  function styleNode(node: Block, context: { size: number; color: string; font?: string; bold?: boolean; inCell?: boolean; align?: 'left' | 'right' } = { size, color: '#27313b' }): Block {
     if (node.type === 'text') {
       const current = node.marks?.find(mark => mark.type === 'textStyle')?.attrs ?? {};
       const marks = (node.marks ?? []).filter(mark => mark.type !== 'textStyle');
       if (context.bold && !marks.some(mark => mark.type === 'bold')) marks.push({ type: 'bold' });
-      return { ...node, marks: [...marks, { type: 'textStyle', attrs: { fontFamily: font, fontSize: `${context.size}pt`, color: context.color, ...current } }] };
+      return { ...node, marks: [...marks, { type: 'textStyle', attrs: { fontFamily: context.font ?? font, fontSize: `${context.size}pt`, color: context.color, ...current } }] };
     }
     if (node.type === 'table') {
       const headers = node.content?.[0]?.content ?? [];
@@ -1353,11 +1357,15 @@ function designTemplate(template: Template): Template {
           : /time|date|due|qty|rate|cost|amount|step|day|owner|status|weight/.test(label) ? 0.85 : 1.2;
       });
       const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
+      const financial = template.id === 'invoice' || template.id === 'budget';
       return { ...node, attrs: { ...node.attrs, tableStyle: 'grid' }, content: node.content?.map((row, index) => ({
         ...row,
-        content: row.content?.map((cell, column) => styleNode({
-          ...cell, attrs: { ...cell.attrs, colwidth: [Math.round(624 * (weights[column] ?? 1) / total)], shading: index === 0 ? pale : index % 2 === 0 ? '#f7f9fa' : '#ffffff' },
-        }, { size: 9.5, color: index === 0 ? accent : '#27313b', bold: index === 0, inCell: true })),
+        content: row.content?.map((cell, column) => {
+          const totalRow = financial && row.content?.[0]?.content?.some(block => block.content?.some(run => /^Total\b/.test(run.text ?? '')));
+          return styleNode({
+            ...cell, attrs: { ...cell.attrs, colwidth: [Math.round(624 * (weights[column] ?? 1) / total)], shading: index === 0 || totalRow ? pale : index % 2 === 0 ? '#f7f9fa' : '#ffffff' },
+          }, { size: 9.5, color: index === 0 || totalRow ? accent : '#27313b', bold: index === 0 || totalRow, inCell: true, align: financial && column > 0 ? 'right' : 'left' });
+        }),
       })) };
     }
     if (node.type === 'paragraph' || node.type === 'heading') {
@@ -1366,9 +1374,9 @@ function designTemplate(template: Template): Template {
       const subtitle = node.attrs?.styleId === 'subtitle';
       const quote = ['quote', 'intenseQuote'].includes(String(node.attrs?.styleId));
       const attrs: Record<string, unknown> = {
-        ...(context.inCell ? { textAlign: 'left' } : {}),
+        ...(context.inCell ? { textAlign: context.align ?? 'left' } : {}),
         spaceBefore: heading ? level === 1 ? 4 : compact ? 12 : 18 : 0,
-        spaceAfter: context.inCell ? 2 : heading ? 7 : compact ? 5 : 9,
+        spaceAfter: academic ? 0 : context.inCell ? 2 : heading ? 7 : compact ? 5 : 9,
         lineHeight: heading ? '1.1' : academic ? '2' : '1.25',
         ...(heading && level === 2 ? { borderColor: accent, borderSides: 'bottom' } : {}),
         ...(quote ? { shading: pale, borderColor: accent, borderSides: 'left' } : {}),
@@ -1376,7 +1384,8 @@ function designTemplate(template: Template): Template {
       };
       if (attrs.borderColor) attrs.borderColor = accent;
       if (attrs.shading) attrs.shading = pale;
-      const next = { ...context, size: heading ? level === 1 ? titleSize : level === 2 ? classic ? 11 : 12 : 11 : subtitle ? 10 : context.size,
+      const next = { ...context, font: heading ? identity?.titleFont ?? font : font,
+        size: heading ? level === 1 ? titleSize : level === 2 ? classic ? 11 : 12 : 11 : subtitle ? 10 : context.size,
         color: heading ? accent : subtitle ? '#65717d' : context.color, bold: heading || context.bold };
       return { ...node, attrs, content: node.content?.map(child => styleNode(child, next)) };
     }
@@ -1385,7 +1394,8 @@ function designTemplate(template: Template): Template {
 
   // Spacing belongs to the surrounding paragraphs, rather than blank rows that
   // consume a full line when users change fonts or paste another section.
-  let blocks = template.content.content.filter(node => node.type !== 'paragraph' || node.content?.length || node.attrs?.shading || node.attrs?.borderColor);
+  let blocks = template.content.content.filter((node, index, all) => node.type !== 'paragraph' || node.content?.length || node.attrs?.shading || node.attrs?.borderColor
+    || (index === all.length - 1 && all[index - 1]?.type === 'heading'));
   if (!academic && !blocks.some(node => node.type === 'heading' && node.attrs?.level === 1)) {
     blocks = blocks.map((node, index) => index === 0 && node.type === 'paragraph'
       ? { ...node, type: 'heading', attrs: { ...node.attrs, level: 1 } } : node);

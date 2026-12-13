@@ -8,10 +8,12 @@ interface FindReplaceBarProps {
   open: boolean;
   /** Which field to focus when the bar opens (Ctrl+F vs Ctrl+H). */
   focusField?: 'find' | 'replace';
+  focusRequest?: number;
+  readOnly?: boolean;
   onClose: () => void;
 }
 
-export function FindReplaceBar({ editor, open, focusField = 'find', onClose }: FindReplaceBarProps) {
+export function FindReplaceBar({ editor, open, focusField = 'find', focusRequest = 0, readOnly = false, onClose }: FindReplaceBarProps) {
   const [findQuery, setFindQuery] = useState('');
   const [replaceQuery, setReplaceQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -42,14 +44,23 @@ export function FindReplaceBar({ editor, open, focusField = 'find', onClose }: F
     if (!open) return;
     // Ctrl+H opened the bar but left focus in the find field, so Replace was
     // reachable only by clicking; the two shortcuts were byte-identical.
-    const target = focusField === 'replace' ? replaceRef.current : findRef.current;
+    const target = focusField === 'replace' && !readOnly ? replaceRef.current : findRef.current;
     target?.focus();
     target?.select();
-  }, [open, focusField]);
+  }, [open, focusField, focusRequest, readOnly]);
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [findQuery, matchCase, wholeWord]);
+    if (!editor || !open || !findQuery) return;
+    const first = findAllInEditor(editor, findQuery, { matchCase, wholeWord })[0];
+    // Select the first result without taking focus away from the search field.
+    // The displayed "1 of N" must refer to an actual highlighted occurrence.
+    if (first) editor.chain().setTextSelection(first).scrollIntoView().run();
+  }, [editor, open, findQuery, matchCase, wholeWord]);
+
+  useEffect(() => {
+    setActiveIndex((index) => Math.min(index, Math.max(0, matches.length - 1)));
+  }, [matches.length]);
 
   if (!open) return null;
 
@@ -64,13 +75,13 @@ export function FindReplaceBar({ editor, open, focusField = 'find', onClose }: F
   const findPrev = () => goTo(activeIndex - 1);
 
   const replaceOne = () => {
-    if (!editor) return;
+    if (!editor || readOnly) return;
     const count = replaceInEditor(editor, findQuery, replaceQuery, false, options);
     setStatus(count ? 'Replaced 1' : 'No matches');
   };
 
   const replaceAll = () => {
-    if (!editor) return;
+    if (!editor || readOnly) return;
     const count = replaceInEditor(editor, findQuery, replaceQuery, true, options);
     setStatus(count ? `Replaced ${count} occurrence${count === 1 ? '' : 's'}` : 'No matches');
   };
@@ -95,6 +106,7 @@ export function FindReplaceBar({ editor, open, focusField = 'find', onClose }: F
             setStatus('');
           }}
           placeholder="Find"
+          aria-label="Find in document"
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -104,7 +116,7 @@ export function FindReplaceBar({ editor, open, focusField = 'find', onClose }: F
             if (e.key === 'Escape') onClose();
           }}
         />
-        <span className="find-count" data-testid="find-count">
+        <span className="find-count" data-testid="find-count" aria-live="polite">
           {countLabel}
         </span>
       </div>
@@ -116,6 +128,8 @@ export function FindReplaceBar({ editor, open, focusField = 'find', onClose }: F
           value={replaceQuery}
           onChange={(e) => setReplaceQuery(e.target.value)}
           placeholder="Replace with"
+          aria-label="Replace with"
+          disabled={readOnly}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -144,13 +158,13 @@ export function FindReplaceBar({ editor, open, focusField = 'find', onClose }: F
         >
           <ChevronDown size={14} />
         </button>
-        <button className="icon-btn" onClick={replaceOne} disabled={!matches.length}>
+        <button className="icon-btn" onClick={replaceOne} disabled={readOnly || !matches.length}>
           Replace
         </button>
         <button
           className="icon-btn"
           onClick={replaceAll}
-          disabled={!matches.length}
+          disabled={readOnly || !matches.length}
           data-testid="replace-all"
         >
           Replace All

@@ -1,3 +1,4 @@
+import { useModalFocus } from '../hooks/useModalFocus';
 import { useEffect, useState } from 'react';
 import type { DocumentStyle } from '@officewrite/core';
 import { BUILTIN_STYLES } from '@officewrite/core';
@@ -31,6 +32,7 @@ export function StyleEditorDialog({ open, styles, onChange, onClose }: StyleEdit
     if (open && !list.some((s) => s.id === selectedId)) setSelectedId(list[0]?.id ?? '');
   }, [open, list, selectedId]);
 
+  const dialogRef = useModalFocus(onClose, open);
   if (!open) return null;
 
   const selected = list.find((s) => s.id === selectedId) ?? list[0];
@@ -59,7 +61,7 @@ export function StyleEditorDialog({ open, styles, onChange, onClose }: StyleEdit
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div className="dialog panel-card" onClick={(e) => e.stopPropagation()} data-testid="style-editor">
+      <div className="dialog panel-card" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Styles" onClick={(e) => e.stopPropagation()} data-testid="style-editor">
         <h2>Styles</h2>
         <p className="muted">Edit a style to change every paragraph that uses it.</p>
 

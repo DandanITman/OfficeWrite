@@ -146,7 +146,7 @@ test.describe('Command search (Alt+Q)', () => {
     await selectAllInEditor(page);
 
     await runCommand(page, 'bold');
-    expect(await editorJson(page)).toContain('"bold"');
+    await expect(page.getByTestId('word-editor').locator('strong')).toHaveText('Palette target');
   });
 
   test('TC-CMD-002: opens from the header search box, and Escape closes it', async ({ page }) => {

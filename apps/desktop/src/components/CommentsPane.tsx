@@ -5,6 +5,7 @@ import { uiAlert, uiPrompt } from '../utils/uiPrompt';
 
 interface CommentsPaneProps {
   open: boolean;
+  readOnly?: boolean;
   editor: Editor | null;
   comments: DocumentComment[];
   onAdd: (text: string, anchorText?: string) => string | void;
@@ -15,6 +16,7 @@ interface CommentsPaneProps {
 
 export function CommentsPane({
   open,
+  readOnly = false,
   editor,
   comments,
   onAdd,
@@ -25,7 +27,7 @@ export function CommentsPane({
   if (!open) return null;
 
   const handleAddFromSelection = async () => {
-    if (!editor) return;
+    if (!editor || readOnly) return;
     const { from, to, empty } = editor.state.selection;
     if (empty) {
       await uiAlert('Select text to attach a comment.');
@@ -42,6 +44,7 @@ export function CommentsPane({
   };
 
   const handleAddDocumentComment = async () => {
+    if (readOnly) return;
     const text = await uiPrompt('Comment text');
     if (text?.trim()) onAdd(text.trim());
   };
@@ -61,10 +64,10 @@ export function CommentsPane({
       <div className="side-pane-header">
         <strong>Comments</strong>
         <div style={{ display: 'flex', gap: 4 }}>
-          <button className="icon-btn" onClick={handleAddFromSelection} title="Comment on selection">
+          <button className="icon-btn" disabled={readOnly} onClick={handleAddFromSelection} title="Comment on selection">
             + Selection
           </button>
-          <button className="icon-btn" onClick={handleAddDocumentComment} title="Document comment">
+          <button className="icon-btn" disabled={readOnly} onClick={handleAddDocumentComment} title="Document comment">
             + Note
           </button>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
@@ -98,12 +101,13 @@ export function CommentsPane({
                     </button>
                   )}
                   {!c.resolved && (
-                    <button className="icon-btn" onClick={() => onResolve(c.id)}>
+                    <button className="icon-btn" disabled={readOnly} onClick={() => onResolve(c.id)}>
                       Resolve
                     </button>
                   )}
                   <button
                     className="icon-btn"
+                    disabled={readOnly}
                     onClick={() => {
                       if (editor) removeCommentAnchor(editor, c.id);
                       onDelete(c.id);

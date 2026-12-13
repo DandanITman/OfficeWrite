@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS, TEMPLATES, TEMPLATE_CATEGORIES } from '@officewrite/c
 import { TemplatePreview } from './TemplatePreview';
 import { RevisionHistoryPanel } from './RevisionHistoryPanel';
 import { PROOFING_LANGUAGES } from '../constants/languages';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 type BackstageSection = 'info' | 'new' | 'open' | 'save' | 'export' | 'print' | 'options' | 'history';
 
@@ -83,6 +84,7 @@ export function Backstage({
   onOpenRecent,
   onBuildPreview,
 }: BackstageProps) {
+  const dialogRef = useModalFocus(onClose);
   const [copies, setCopies] = useState(1);
   const [pageRange, setPageRange] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -132,13 +134,14 @@ export function Backstage({
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div className="backstage" onClick={(e) => e.stopPropagation()} data-testid="backstage">
+      <div className="backstage" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="File" onClick={(e) => e.stopPropagation()} data-testid="backstage">
         <nav className="backstage-nav">
           <div className="backstage-nav-header">File</div>
           {NAV.map((item) => (
             <button
               key={item.id}
               className={section === item.id ? 'active' : ''}
+              aria-current={section === item.id ? 'page' : undefined}
               data-testid={`backstage-nav-${item.id}`}
               onClick={() => onSectionChange(item.id)}
             >
@@ -349,7 +352,7 @@ export function Backstage({
                       min={1}
                       max={99}
                       value={copies}
-                      onChange={(event) => setCopies(Math.max(1, Number(event.target.value) || 1))}
+                      onChange={(event) => setCopies(Math.min(99, Math.max(1, Math.floor(Number(event.target.value)) || 1)))}
                       data-testid="print-copies"
                     />
                   </label>

@@ -244,6 +244,9 @@ test.describe('Reworked features', () => {
     await page.evaluate((p) => window.__OFFICEWRITE_TEST__?.setSaveFileResult(p), copyPath);
     await page.keyboard.press('Control+Shift+S');
 
+    // Saving must not also toggle the editor's strikethrough mark.
+    await expect(page.getByTestId('ribbon-strike')).not.toHaveClass(/is-active/);
+
     await expect
       .poll(async () =>
         page.evaluate((p) => window.__OFFICEWRITE_TEST__?.readStoredFile(p), copyPath),

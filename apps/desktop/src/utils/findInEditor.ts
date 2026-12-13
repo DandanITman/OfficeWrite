@@ -85,6 +85,7 @@ export function replaceInEditor(
   all = false,
   options: FindOptions = {},
 ) {
+  if (!editor.isEditable) return 0;
   const matches = findAllInEditor(editor, query, options);
   if (!matches.length) return 0;
 
